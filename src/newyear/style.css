@@ -1,0 +1,380 @@
+/* Only what the New Year pages need on top of ../style.css. */
+[data-edition='newyear'] body {
+  background: #2b4474;
+}
+[data-night='clear'] .night-clear,
+[data-night='moon'] .night-moon,
+[data-night='aurora'] .night-aurora,
+[data-night='snowfall'] .night-snowfall,
+[data-night='ember'] .night-ember {
+  opacity: 1;
+}
+/* While a show is on, the page behind it is out of sight and out of reach. */
+/* It comes back once the town has glided home, so the words never lie across it. */
+.page {
+  transition:
+    opacity 480ms var(--ease) 420ms,
+    visibility 0s 420ms;
+}
+.page[inert] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 260ms var(--ease),
+    visibility 0s 260ms;
+}
+
+/* Choices in a row of their own spread out over all of it. */
+.step > fieldset {
+  width: 100%;
+}
+/* One left over gets a line of its own. */
+.tiles .quiet {
+  justify-content: flex-start;
+  padding-block: 11px 9px;
+}
+.tiles > :is(:only-child, :last-child:nth-child(7)) {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+}
+/* One sentence a line where there is room for it */
+@media (max-width: 899px) {
+  h1.big {
+    font-size: clamp(1.45rem, 7.35vw, 2.4rem);
+  }
+}
+/* The town is the point of every page, so on a phone the controls never crowd it out. */
+@media (max-width: 899px) and (min-height: 601px) and (orientation: portrait) {
+  main {
+    max-height: max(100dvh - 300px, min(100dvh - 232px, 440px));
+  }
+}
+@media (max-width: 899px) and (orientation: portrait) {
+  main[data-scrolls] {
+    mask-image: linear-gradient(transparent, #000 14px);
+  }
+}
+
+/* Worked out again from the dark ink of paper. The one from :root is made of the night's light ink. */
+.paper {
+  --line: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+
+/* Young Serif's own figures hang below the line. These stand on it, which suits a year and a countdown. */
+h1,
+h2,
+.say,
+.note blockquote {
+  font-variant-numeric: lining-nums;
+}
+
+/* A part of a page with a heading of its own */
+.part {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  width: 100%;
+  margin-top: 8px;
+}
+.step > div > p + p {
+  margin-top: 4px;
+}
+.part > :is(p, .notes, .primary) {
+  width: 100%;
+}
+.mark {
+  flex: none;
+  display: block;
+}
+/* Sparks need a dark sky to be seen on, so on paper each gets a small round one. */
+.note .from .mark {
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: 50%;
+  background: #14204a;
+}
+.notes .mark {
+  width: 38px;
+  height: 38px;
+}
+.rating .mark {
+  filter: grayscale(1);
+  opacity: 0.36;
+  transform: scale(0.88);
+  transition:
+    filter 180ms var(--ease),
+    opacity 180ms var(--ease),
+    transform 180ms var(--ease);
+}
+.rating [data-on] .mark {
+  filter: none;
+  opacity: 1;
+  transform: none;
+}
+
+/* Countdown */
+.dial,
+.ticking {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.dial {
+  display: flex;
+  gap: 22px;
+}
+.dial > span {
+  display: grid;
+  gap: 4px;
+}
+.dial b {
+  font: 400 2.5rem/1 var(--serif);
+  /* The shorthand above puts it back. */
+  font-variant-numeric: inherit;
+}
+.dial small {
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.dial > :only-child b {
+  font-size: 4.5rem;
+}
+.ticking {
+  font-weight: 600;
+}
+
+/* A small button in the line of a field's label */
+.with-idea {
+  position: relative;
+}
+.idea.idea {
+  --lift: 2px;
+  position: absolute;
+  top: -8px;
+  right: 0;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 13px 4px 9px;
+  font-size: 0.875rem;
+}
+.idea::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+.idea .icon {
+  width: 17px;
+  height: 17px;
+}
+
+/* The show: words along the bottom, a number in the sky, and buttons only when someone reaches for them */
+.show {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  color: #fbf5e6;
+  /* Fingers go through to the town, which can still be turned. */
+  pointer-events: none;
+}
+.numeral {
+  position: absolute;
+  inset: 9% 0 auto;
+  display: grid;
+  place-items: center;
+  font: 400 clamp(8rem, 46vmin, 17rem) / 1 var(--serif);
+  font-variant-numeric: lining-nums;
+  text-shadow: 0 0 0.35em rgb(255 194 74 / 0.42);
+}
+.numeral span {
+  animation: count 1s linear both;
+}
+@keyframes count {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  26% {
+    opacity: 1;
+    transform: none;
+  }
+  72% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+}
+/* As much as the scene leaves free below the town. See scene/scene.ts. */
+.words {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  place-items: center;
+  height: 22%;
+  padding: 0 max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px));
+  text-align: center;
+  text-shadow:
+    0 1px 2px rgb(8 14 36 / 0.5),
+    0 0 22px rgb(8 14 36 / 0.75);
+}
+@media (orientation: landscape) {
+  .words {
+    height: 20%;
+  }
+}
+.line {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: min(100%, 880px);
+  animation: line-in 620ms var(--ease) both;
+  transition:
+    opacity 300ms ease-in,
+    transform 300ms ease-in;
+}
+.line[data-leaving] {
+  animation: none;
+  opacity: 0;
+  transform: translateY(-6px);
+}
+@keyframes line-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.say {
+  font: 400 clamp(1.5rem, 3.4vmin + 0.55rem, 2.5rem) / 1.24 var(--serif);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.greeting .say {
+  font-size: clamp(1.75rem, 5.4vmin + 0.5rem, 3.25rem);
+}
+.names {
+  font-size: clamp(1.125rem, 2vmin + 0.65rem, 1.75rem);
+}
+.words .from {
+  justify-content: center;
+  gap: 6px;
+  font-size: clamp(1rem, 1vmin + 0.75rem, 1.25rem);
+}
+.controls {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: var(--gutter);
+  display: flex;
+  gap: 8px;
+  opacity: 0;
+  transition: opacity 260ms var(--ease);
+}
+.controls .sound {
+  pointer-events: none;
+}
+.show:is([data-handy], :has(:focus-visible)) .controls {
+  opacity: 1;
+  transition-duration: 140ms;
+}
+.show:is([data-handy], :has(:focus-visible)) .controls .sound {
+  pointer-events: auto;
+}
+:root:has(.show:not([data-handy])) canvas {
+  cursor: none !important;
+}
+@media (max-width: 350px) {
+  /* Three buttons still fit in one line. */
+  .three {
+    gap: 8px;
+  }
+  .three .primary {
+    padding-inline: 16px;
+  }
+  .three .quiet:not(.back) {
+    padding-inline: 10px 12px;
+    font-size: 0.875rem;
+  }
+  .controls .sound {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+/* The corner button never lies on top of a page that is long enough to scroll. There it waits at the end instead. */
+@media (min-width: 900px) and (min-height: 560px) {
+  :root:has(main[data-scrolls]) .corner {
+    display: none;
+  }
+  :root:has(main[data-scrolls]) .mini.inline {
+    display: inline-flex;
+  }
+}
+/* A phone on its side has little height, so everything in it is a size smaller. */
+@media (orientation: landscape) and (max-height: 500px) {
+  h1.big {
+    font-size: 1.65rem;
+  }
+  .words {
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .line {
+    gap: 2px;
+  }
+  .words .from {
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+  .words .from .mark {
+    width: 20px;
+    height: 20px;
+  }
+}
+/* Beside the town a long page scrolls under the name of the site, so it fades out before it gets there. */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  main[data-scrolls] {
+    mask-image: linear-gradient(transparent 46px, #000 64px, #000 calc(100% - 24px), transparent);
+  }
+}
+@media (min-width: 900px) {
+  main[data-scrolls] {
+    mask-image: linear-gradient(transparent 66px, #000 88px, #000 calc(100% - 40px), transparent);
+  }
+  .controls {
+    top: 24px;
+  }
+  .part {
+    margin-top: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .numeral span {
+    animation-name: count-still;
+  }
+  .line {
+    animation-name: line-still;
+  }
+  .line[data-leaving] {
+    transform: none;
+  }
+}
+@keyframes count-still {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+}
+@keyframes line-still {
+  from {
+    opacity: 0;
+  }
+}
