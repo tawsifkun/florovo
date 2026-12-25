@@ -38,9 +38,20 @@ The part people will film, so on screen it is only sky, town and words.
 
 1. **Ten to one.** The panel leaves, the camera settles low so the sky takes over, the clock's hands meet. Large numerals.
 2. **The stroke.** The bell. Gold sparks fly together and spell 2027, hold, and fall as glitter.
-3. **The gifts.** One rocket at a time leaves the snow, climbs, opens in the shape and colours its friend chose, and two smaller ones answer it. The wish and the name stand under the town just long enough to read aloud. Lanterns rise in the quiet moments between and stay in the sky.
-4. **The finale.** Everyone's once more, close together, then three great golden willows.
-5. **After.** Smoke, embers, lanterns far up. The list of wishes, a replay, a picture to share. A painted egg lies in the snow.
+3. **The gifts.** One rocket at a time leaves the snow, climbs, opens in the shape and colours its friend chose, and two smaller ones answer it. Its sender's name comes up in the heart of the burst, and the wish stands under the town just long enough to read aloud. Lanterns rise in the quiet moments between and stay in the sky.
+4. **The finale.** Everyone's once more, close together and each with its name, then three great golden willows.
+5. **After.** Smoke, embers, lanterns far up. The list of wishes, a replay, a picture to share. A painted egg lies in the snow. Friends' fireworks go on going up over the town, one every few seconds, each with its name.
+
+## Who sent it
+
+Point at a firework or a lantern, or tap it, and a paper tag says who sent it, with the beginning of the wish. `src/newyear/ui/names.tsx` draws the names and the tag; the scene only says where each light is (`lights()`) and what stands in the snow (`standing()`).
+
+- The owner sees names, after midnight. A friend's own are marked "Yours", and the others say that only the owner can see who sent them, because the server never sent the name.
+- Before midnight the rockets, lanterns and mounds in the snow say when they open, and nothing else.
+
+## Coming back
+
+The browser that made a town remembers it, in its own storage and in a cookie from the server, for when a browser clears the first. The front page then shows that town as it was last seen, with "Go to my town". On somebody else's town the same button leads home, and whoever has no town yet finds "Make your own town" there.
 
 `src/newyear/plan.ts` decides the timing and `test/newyear-plan.test.ts` holds it to at most three flashes in any second. With reduced motion there are no rockets, camera moves or flashes: each burst opens softly in place and fades.
 
