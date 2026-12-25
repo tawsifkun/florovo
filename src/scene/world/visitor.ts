@@ -3,10 +3,12 @@ import type { Look } from '../../../shared/garden'
 import { ball, clamp, clay, dist, egg, type Geo, hex, type Kit, melt, merge, mix, paint, place, smooth, tube, type Vec } from './kit'
 import { ground, VISITOR } from './layout'
 
-type Tick = (t: number) => void
+export type Tick = (t: number) => void
+/** What the New Year edition's rabbit and cat hang their scarves on, and turn up to the sky. */
+export type Joints = { body: THREE.Object3D; head: THREE.Object3D }
 
 /** A pulse that is 0 most of the time and rises to 1 for `len` seconds every `every` seconds. */
-const now = (t: number, every: number, len: number, offset = 0) => {
+export const now = (t: number, every: number, len: number, offset = 0) => {
   const p = (((t + offset) % every) + every) % every
   return p < len ? Math.sin((p / len) * Math.PI) ** 2 : 0
 }
@@ -28,8 +30,8 @@ export function buildVisitor(kit: Kit, look: Look['visitor']): Tick {
   return { rabbit, duck, snail, hedgehog, frog, cat }[look](part, F, kit)
 }
 
-type Part = (geo: Geo, at?: Vec, o?: { parent?: THREE.Object3D; mat?: THREE.Material; coarse?: Geo }) => THREE.Mesh
-type Density = (n: number) => number
+export type Part = (geo: Geo, at?: Vec, o?: { parent?: THREE.Object3D; mat?: THREE.Material; coarse?: Geo }) => THREE.Mesh
+export type Density = (n: number) => number
 
 /** Bead eyes with a painted glint; the coat material makes them glossy. */
 const eyes = (x: number, y: number, z: number, r: number, out: number, f = 5) => merge([-1, 1].flatMap((s) => [
@@ -37,7 +39,7 @@ const eyes = (x: number, y: number, z: number, r: number, out: number, f = 5) =>
   paint(ball(2, r * 0.3, [s * (x + r * 0.42 * out), y + r * 0.5, z + r * (1 - 0.35 * out)]), '#ffffff'),
 ]))
 
-function rabbit(part: Part, F: Density): Tick {
+export function rabbit(part: Part, F: Density): Tick & Joints {
   const coat = hex('#cfa682'), back = hex('#b88a66'), cream = hex('#fbf0df'), pink = hex('#eba9a0')
   const f = melt(0.11, melt(0.13, egg([0, 0.215, -0.08], [0.195, 0.205, 0.235]), egg([0, 0.31, 0.08], [0.145, 0.2, 0.145])), egg([0.12, 0.14, 0.0], [0.092, 0.13, 0.155]), egg([-0.12, 0.14, 0.0], [0.092, 0.13, 0.155]))
   const limb = (at: Vec, r: Vec, tip: number) => paint(ball(F(4), 1, at, r), (_x, y, z, n, c) => {
@@ -85,7 +87,7 @@ function rabbit(part: Part, F: Density): Tick {
     return m
   }
   const L = ear(-1), R = ear(1)
-  return (t) => {
+  return Object.assign((t: number) => {
     const b = Math.sin(t * 2.1)
     body.scale.set(1 + 0.008 * b, 1 + 0.014 * b, 1 + 0.008 * b)
     const look = smooth(0, 1, Math.sin(t * 0.37) * 1.6 + 0.4) - 0.5
@@ -93,7 +95,7 @@ function rabbit(part: Part, F: Density): Tick {
     head.rotation.set(0.04 + 0.03 * Math.sin(t * 0.8) + 0.07 * now(t, 7.3, 0.9), look * 0.55, 0.05 * Math.sin(t * 0.5))
     L.rotation.set(-0.06, 0.25, 0.17 + 0.3 * now(t, 5.2, 0.35) + 0.2 * now(t, 5.2, 0.3, -0.42))
     R.rotation.set(-0.02, -0.25, -0.24 - 0.28 * now(t, 6.7, 0.35, 2))
-  }
+  }, { body, head })
 }
 
 function duck(part: Part, F: Density): Tick {
@@ -305,7 +307,7 @@ function frog(part: Part, F: Density): Tick {
   }
 }
 
-function cat(part: Part, F: Density): Tick {
+export function cat(part: Part, F: Density): Tick & Joints {
   const coat = hex('#a3a2ad'), stripe = hex('#6f6e7e'), white = hex('#fbf5ec'), pink = hex('#eba39d')
   const f = melt(0.09, melt(0.12, egg([0, 0.15, -0.09], [0.155, 0.15, 0.17]), egg([0, 0.29, 0.02], [0.112, 0.19, 0.115])), egg([0.105, 0.11, -0.01], [0.07, 0.105, 0.13]), egg([-0.105, 0.11, -0.01], [0.07, 0.105, 0.13]))
   const limb = (at: Vec, r: Vec) => paint(ball(F(4), 1, at, r), (_x, y, _z, n, c) => { c.copy(coat).lerp(white, smooth(0.12, 0.06, y)).multiplyScalar(mix(0.84, 1, clamp(n.y + 0.8))) })
@@ -343,14 +345,14 @@ function cat(part: Part, F: Density): Tick {
     place(ear(-1), [-0.088, 0.155, 0.0]),
   ]), [0, 0.455, 0.045], { coarse: clay(5, [0, 0.07, 0.03], hf) })
   const flick = part(ear(1), [0.088, 0.155, 0.0], { parent: head })
-  return (t) => {
+  return Object.assign((t: number) => {
     const b = Math.sin(t * 1.6)
     body.scale.set(1 + 0.007 * b, 1 + 0.01 * b, 1 + 0.007 * b)
     head.position.y = 0.455 + 0.004 * b
     head.rotation.set(0.03 * Math.sin(t * 0.7), 0.5 * (smooth(-0.5, 0.5, Math.sin(t * 0.31)) - 0.5), 0.06 * Math.sin(t * 0.43))
     flick.rotation.z = -0.35 * now(t, 6.1, 0.3) - 0.25 * now(t, 6.1, 0.26, -0.36)
     tail.rotation.set(0, 0.16 * Math.sin(t * 0.9), 0.13 * Math.sin(t * 0.9 - 0.8))
-  }
+  }, { body, head })
 }
 
 /** Two slow butterflies in one draw call: four wings, each carrying half a body. */
