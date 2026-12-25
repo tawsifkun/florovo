@@ -1,5 +1,5 @@
 import type * as THREE from 'three'
-import type { CapsuleStyle, Counts, FireworkStyle, GiftStyle, LanternStyle, TownLook } from '../../../shared/newyear'
+import type { CapsuleStyle, Counts, FireworkStyle, GiftKind, GiftStyle, LanternStyle, TownLook } from '../../../shared/newyear'
 import type { Insets } from '../../scene/types'
 import type { Cue, ShowItem, ShowPlan } from '../plan'
 
@@ -23,10 +23,14 @@ export interface TownScene {
   preview(gift: GiftStyle | null): void
   /** The gift that was previewed goes to its place in the snow. Resolves when it stands there. */
   plant(gift: GiftStyle): Promise<void>
-  /** Front page: a small firework above the town every few seconds. */
-  ambient(on: boolean): void
+  /** Front page: a small firework above the town every few seconds. With `friends` it is theirs that go up, in turn. */
+  ambient(on: boolean, friends?: readonly FireworkStyle[]): void
   /** Takes over the whole screen. See ShowControl. */
   startShow(options: ShowOptions): ShowControl
+  /** Everything friends sent that is up in the sky right now, in the show or over an everyday town. Worked out afresh every time. */
+  lights(): Light[]
+  /** What stands in the snow at this pixel of the screen, unless a house is in front of it. `nth` counts within its kind, in the order they came. */
+  standing(x: number, y: number): { kind: GiftKind; nth: number } | null
   /** After the show: a painted egg lies in the snow by the tower, for whoever looks closely. */
   setSpring(on: boolean): void
   /** A capsule comes up out of the snow and opens in front of the town. Resolves when it is time to show the words. */
@@ -34,6 +38,24 @@ export interface TownScene {
   /** 1080x1920 JPEG for stories: sky with fireworks, town, heading and link text. */
   storyImage(heading: string, link: string, fireworks?: FireworkStyle[]): Promise<Blob>
   dispose(): void
+}
+
+/** One firework or lantern in the sky. Places and sizes are pixels of the screen, times are seconds and stand still while the show is paused. */
+export type Light = {
+  /** Its own number, the same from one call to the next. */
+  key: number
+  /** Points into the list given to feed() or ambient(). */
+  item: number
+  /** `gift`: it has the sky to itself. `echo` and `finale`: one of several. `lantern`: drifting, and there until the show is over. */
+  part: 'gift' | 'echo' | 'finale' | 'lantern'
+  x: number
+  y: number
+  /** From its middle to its edge. */
+  r: number
+  /** Since it opened, or since it left the snow. */
+  age: number
+  /** How long its sparks can be seen. A lantern's never go out. */
+  lasts: number
 }
 
 export type ShowOptions = {

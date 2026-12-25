@@ -304,6 +304,51 @@ h2,
   gap: 6px;
   font-size: clamp(1rem, 1vmin + 0.75rem, 1.25rem);
 }
+/* Names in the heart of the fireworks. ui/names.tsx moves them and lets them come and go with the sparks. */
+.names-up {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.show .names-up {
+  z-index: 0;
+}
+.names-up span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: calc(100vw - 24px + 3em);
+  overflow: hidden;
+  /* The glow is cut off where the box ends. */
+  padding: 1.5em;
+  color: #fffaf0;
+  font: 400 1.5rem / 1.2 var(--serif);
+  font-variant-numeric: lining-nums;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 1px 2px rgb(8 14 36 / 0.9),
+    0 0 0.5em rgb(8 14 36 / 0.85),
+    0 0 1.1em var(--glow);
+  white-space: nowrap;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.tag.who {
+  z-index: 5;
+}
+.tag.who i {
+  display: -webkit-box;
+  max-width: 230px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: #52412f;
+  font-size: 0.875rem;
+  font-style: normal;
+  white-space: normal;
+}
 .controls {
   position: absolute;
   top: calc(10px + env(safe-area-inset-top, 0px));

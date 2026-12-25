@@ -130,7 +130,8 @@ const es: TownWords = {
   lasts: (minutes) => `El show dura más o menos ${minutes === 1 ? 'un minuto' : `${minutes} minutos`}. Sube el volumen.`,
   startShow: 'Empezar el show',
   justRead: 'Solo leerlos',
-  after: 'El cielo ya está en calma',
+  after: 'Así fue tu medianoche',
+  pointAt: (mouse) => (mouse ? 'Pasa el ratón por un fuego artificial para ver quién lo mandó.' : 'Toca un fuego artificial para ver quién lo mandó.'),
   afterWishes: (n, leaves) => `${n === 1 ? 'Tu deseo se queda' : `Los ${n} deseos se quedan`} aquí hasta el ${leaves}. Después se borra el pueblito.`,
   afterNone: (leaves) => `El pueblito se queda aquí hasta el ${leaves}. Después se borra.`,
   watchAgain: 'Verlo otra vez',
@@ -159,6 +160,10 @@ const es: TownWords = {
     line: names.length + others === 1 ? 'Este cielo lo hizo' : 'Este cielo lo hicieron',
     names: others > 0 ? [...names, others === 1 ? '1 persona más' : `${others} personas más`] : names,
   }),
+
+  secret: 'Secreto hasta la medianoche',
+  secretCapsule: `Sellada hasta el ${CAPSULES_OPEN}`,
+  onlyOwner: (name) => `Solo ${name} puede ver quién lo mandó`,
 
   sealed: (n) => `${n === 1 ? '1 predicción sellada' : `${n} predicciones selladas`} hasta el ${CAPSULES_OPEN}.`,
   digTitle: '¡A desenterrar!',

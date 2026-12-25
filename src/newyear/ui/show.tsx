@@ -10,6 +10,7 @@ import type { ShowControl, TownScene } from '../scene/types'
 import { loadMusic } from '../sound'
 import { useStage } from '../stage'
 import { GiftMark, NextIcon, PauseIcon, PlayIcon } from './icons'
+import { Names } from './names'
 
 /** `early`: left before midnight struck. `left`: left after that. `over`: watched to the end. */
 export type Ending = 'early' | 'left' | 'over'
@@ -18,6 +19,8 @@ type Playing = {
   lead: number
   /** Whose town it is. With a name the wishes are shown; without one it is a visitor's show, which has no words. */
   name?: string
+  /** Whose sky a visitor is watching. */
+  owner?: string
   /** What goes up, or how to fetch it once midnight has struck. null means there is nothing to show after all. */
   gifts: readonly ShowItem[] | (() => Promise<readonly ShowItem[] | null>)
   onEnd: (how: Ending) => void
@@ -199,10 +202,12 @@ function cast(items: readonly ShowItem[]): Line | null {
 
 const SHY = 3000
 
-function Show({ scene, lead, name, gifts, onEnd }: Playing & { scene: TownScene }) {
+function Show({ scene, lead, name, owner = name ?? '', gifts, onEnd }: Playing & { scene: TownScene }) {
   const root = useRef<HTMLDivElement>(null)
   const control = useRef<ShowControl | null>(null)
   const items = useRef<readonly ShowItem[]>([])
+  /** The gift whose turn it is. */
+  const turn = useRef<number | undefined>(undefined)
   const [count, setCount] = useState<number | null>(null)
   const [wanted, setWanted] = useState<Line | null>(null)
   const [line, leaving] = useTurns(wanted)
@@ -247,6 +252,7 @@ function Show({ scene, lead, name, gifts, onEnd }: Playing & { scene: TownScene 
           if (left === 0 && typeof gifts === 'function') void feed()
         },
         cue(cue) {
+          turn.current = cue?.item
           const item = cue && items.current[cue.item]
           if (!item) setWanted(null)
           else if (name !== undefined && item.message !== undefined) setWanted({ is: 'wish', gift: item, from: item.from ?? '', message: item.message.replaceAll('\n', ' ') })
@@ -351,6 +357,7 @@ function Show({ scene, lead, name, gifts, onEnd }: Playing & { scene: TownScene 
       tabIndex={-1}
       data-handy={handy || paused ? '' : undefined}
     >
+      <Names scene={scene} sky={{ items: () => items.current, owner }} current={() => turn.current} />
       <div class="numeral" aria-hidden="true">
         {count !== null && <span key={count}>{count}</span>}
       </div>

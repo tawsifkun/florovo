@@ -20,6 +20,8 @@ export type ShowStage = {
   setView(show: boolean, ms: number): void
   /** 0 to 1: how far the world steps back for the fireworks. */
   setHush(v: number): void
+  /** A friend's firework has just opened there. */
+  opened(item: number, part: 'gift' | 'echo' | 'finale', style: FireworkStyle, at: THREE.Vector3, size: number): void
 }
 
 /** A moment of the show. `must` ones happen even when they are skipped over. `brings` is the gift it sends up, or the first of the finale. */
@@ -36,7 +38,7 @@ const SOON = 780
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 
-export function createShow(stage: ShowStage): { start(options: ShowOptions): ShowControl; readonly on: boolean; step(dt: number, now: number): void; dispose(): void } {
+export function createShow(stage: ShowStage): { start(options: ShowOptions): ShowControl; readonly on: boolean; step(dt: number, now: number): void; dispose(): void; /** Every lantern in the sky: whose it is, where, how tall and since when. */ lanterns(each: (item: number, at: THREE.Vector3, tall: number, age: number) => void): void } {
   const { fireworks, calm } = stage
   const lanterns = createLanterns(stage)
   const spot = new THREE.Vector3(), ground = new THREE.Vector3(), other = new THREE.Vector3()
@@ -96,12 +98,13 @@ export function createShow(stage: ShowStage): { start(options: ShowOptions): Sho
     lastOpen = Math.max(lastOpen, played + rise)
     const great = b.item < 0 && b.size > 1.2
     if (!calm && (b.part === 'gift' || great)) playNight('whistle', { gain: 0.2 + 0.18 * b.size, rate: vary(b.at, 0.24), pan: b.x * 0.4 })
-    const mine = plan
+    const mine = plan, there = spot.clone()
     fireworks.launch({
       style: b.style, from: ground, to: spot, rise, size,
       onOpen() {
         if (!on || plan !== mine) return
         heard(b.style, b.x, b.size, b.part === 'finale' && !great ? 0.72 : 1)
+        if (b.item >= 0 && b.part !== 'year') stage.opened(b.item, b.part, b.style, there, size)
         if (b.part !== 'gift' || t >= mine!.finaleAt - 1200) return
         const c = mine!.cues.find((one) => one.item === b.item)
         if (c && t < c.until) show(c)
@@ -114,7 +117,7 @@ export function createShow(stage: ShowStage): { start(options: ShowOptions): Sho
     const item = items[l.item]!
     if (item.kind !== 'lantern') return
     stage.leave('lantern', nth(l.item, 'lantern'), ground)
-    lanterns.add(item.style, ground, stage.skyPoint(l.x, l.y, spot))
+    lanterns.add(l.item, item.style, ground, stage.skyPoint(l.x, l.y, spot))
     playNight('lift', { gain: 0.55, rate: vary(l.at, 0.16), pan: l.x * 0.4 })
     up.add(l.item)
   }
@@ -332,6 +335,7 @@ export function createShow(stage: ShowStage): { start(options: ShowOptions): Sho
       }
       lanterns.step(dt)
     },
+    lanterns: lanterns.each,
     dispose() {
       control.stop()
       lanterns.dispose()
@@ -340,7 +344,7 @@ export function createShow(stage: ShowStage): { start(options: ShowOptions): Sho
 }
 
 /** A lantern on its way, or already a point of light. Time is in seconds since it left the snow, and below 0 while it is being lit. */
-type Afloat = { model?: LanternModel; from: THREE.Vector3; to: THREE.Vector3; age: number; seed: number; colour: THREE.Vector3; form: number; /** Seconds since it began to turn into a point. */ far?: number }
+type Afloat = { item: number; model?: LanternModel; from: THREE.Vector3; to: THREE.Vector3; age: number; seed: number; colour: THREE.Vector3; form: number; /** Seconds since it began to turn into a point. */ far?: number }
 const LANTERN_TALL = 0.62
 /** Seconds it glows in the snow before it leaves. The plan's time for it is when it leaves, so this comes off the climb. */
 const LIGHTING = 0.5
@@ -366,6 +370,7 @@ function createLanterns({ scene, camera, calm, quality }: ShowStage) {
   scene.add(group)
 
   let all: Afloat[] = [], clock = 0, going = 0, gone = 0
+  const where = new THREE.Vector3()
   const land = (one: Afloat) => {
     one.model?.group.removeFromParent()
     one.model?.dispose()
@@ -373,7 +378,7 @@ function createLanterns({ scene, camera, calm, quality }: ShowStage) {
   }
 
   return {
-    add(style: LanternStyle, from: THREE.Vector3, to: THREE.Vector3) {
+    add(item: number, style: LanternStyle, from: THREE.Vector3, to: THREE.Vector3) {
       if (all.length >= MOST) return
       const model = makeLantern(style)
       model.group.visible = false
@@ -384,7 +389,7 @@ function createLanterns({ scene, camera, calm, quality }: ShowStage) {
       start.y += LANTERN_TALL * 0.55
       // Without movement it is simply there, a little below its place.
       if (calm) start.copy(to).setY(to.y - 0.5)
-      all.push({ model, from: start, to: to.clone(), age: -LIGHTING, seed: (n * 0.61803) % 1, colour: new THREE.Vector3((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255), form: FORMS.indexOf(style.form) })
+      all.push({ item, model, from: start, to: to.clone(), age: -LIGHTING, seed: (n * 0.61803) % 1, colour: new THREE.Vector3((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255), form: FORMS.indexOf(style.form) })
       // Too many up close for this chip: the highest becomes a point early.
       const close = all.filter((one) => one.model && one.far === undefined)
       if (close.length > near) close[0]!.far = 0
@@ -426,6 +431,10 @@ function createLanterns({ scene, camera, calm, quality }: ShowStage) {
       })
       for (const a of attributes) a.needsUpdate = true
       geometry.instanceCount = all.length
+    },
+    each(tell: (item: number, at: THREE.Vector3, tall: number, age: number) => void) {
+      // On their way out they are only scenery.
+      if (!going) all.forEach((one, i) => { if (one.age > 0) tell(one.item, where.set(at[i * 4]!, at[i * 4 + 1]!, at[i * 4 + 2]!), at[i * 4 + 3]! * 2, one.age) })
     },
     /** They fade out over this many seconds. */
     leave(seconds: number) {

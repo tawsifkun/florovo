@@ -129,7 +129,8 @@ const pt: TownWords = {
   lasts: (minutes) => `O show dura mais ou menos ${minutes === 1 ? 'um minuto' : `${minutes} minutos`}. Aumente o volume.`,
   startShow: 'Começar o show',
   justRead: 'Só quero ler',
-  after: 'O céu se acalmou',
+  after: 'Assim foi a sua virada',
+  pointAt: (mouse) => (mouse ? 'Passe o mouse por um dos fogos para ver quem enviou.' : 'Toque em um dos fogos para ver quem enviou.'),
   afterWishes: (n, leaves) => `${n === 1 ? 'Seu desejo fica' : `Os ${n} desejos ficam`} aqui até ${leaves}. Depois a cidadezinha é apagada.`,
   afterNone: (leaves) => `A cidadezinha fica aqui até ${leaves}. Depois ela é apagada.`,
   watchAgain: 'Ver de novo',
@@ -156,6 +157,10 @@ const pt: TownWords = {
   // "O seu" would be wrong for a lantern.
   yours: 'Seu presente',
   sentBy: (names, others) => ({ line: 'Este céu foi feito por', names: others > 0 ? [...names, others === 1 ? 'mais 1 pessoa' : `mais ${others} pessoas`] : names }),
+
+  secret: 'Segredo até a meia-noite',
+  secretCapsule: `Lacrada até ${CAPSULES_OPEN}`,
+  onlyOwner: (name) => `Só ${name} pode ver quem enviou`,
 
   sealed: (n) => `${n === 1 ? '1 previsão lacrada' : `${n} previsões lacradas`} até ${CAPSULES_OPEN}.`,
   digTitle: 'Hora de desenterrar',

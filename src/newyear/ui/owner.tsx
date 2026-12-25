@@ -17,6 +17,7 @@ import { useReminder } from './bits'
 import { Countdown, shortDate } from './clock'
 import { AgainIcon, CapsuleIcon, FireworkIcon, PlayIcon } from './icons'
 import { Letters } from './letters'
+import { sealed, useStanding, useTheirSky } from './names'
 import { type Ending, playShow, useAwake, useMusic } from './show'
 import { Spring } from './spring'
 import { Story } from './story'
@@ -147,6 +148,7 @@ export function Waiting(props: TownProps & { saved: boolean }) {
   const { id, name, counts, closed, locked } = view
   const link = `${location.origin}/newyear/t/${id}`
   const tools = useTownTools(props)
+  useStanding(name, sealed, 'sealed')
   const reminder = useReminder({ at: view.opensAt, title: w.remindOwner(name), body: w.remindOwnerBody, link, name: 'midnight' })
   const notes = [saved && w.saved, closed && w.stopped, locked && t.onlyCodes, counts.capsule > 0 && w.sealed(counts.capsule)].filter(Boolean)
   return (
@@ -228,6 +230,9 @@ export function Soon({ view, clock }: TownProps) {
   )
 }
 
+/** Whether there is a mouse to point with. */
+const mouse = matchMedia('(hover: hover)').matches
+
 /** Seconds counted down when the show is started by hand. */
 export const LEAD = 5000
 
@@ -236,6 +241,15 @@ export function Late({ view, onWatched }: TownProps & { onWatched: (how: Ending)
   const { scene } = useStage()
   const gifts = view.gifts ?? []
   useMusic()
+  // The rockets and lanterns stand in the order they came, so each can say whose it is.
+  useStanding(
+    view.name,
+    (kind, nth) => {
+      const gift = gifts.filter((one) => one.kind === kind)[nth]
+      return gift ? { from: gift.from } : sealed(kind)
+    },
+    String(gifts.length),
+  )
   const start = () => {
     void unlock()
     playShow({ lead: LEAD, name: view.name, gifts, onEnd: onWatched })
@@ -275,10 +289,14 @@ export function After(props: AfterProps) {
   const wishes = useCopy([w.copyHeading(name), ...gifts.map((gift) => `${gift.message}\n${gift.from}`)].join('\n\n'))
   const reminder = useReminder({ at: view.capsuleAt, title: w.remindCapsules(name), body: w.remindCapsulesBody, link, name: 'capsules' })
   const buried = counts.capsule > 0 && !view.capsulesOpen
+  const flying = useTheirSky(gifts, name)
   return (
     <div class="step" key="after">
       <Title>{w.after}</Title>
-      <p>{gifts.length ? w.afterWishes(gifts.length, leaves(view)) : w.afterNone(leaves(view))}</p>
+      <div>
+        <p>{gifts.length ? w.afterWishes(gifts.length, leaves(view)) : w.afterNone(leaves(view))}</p>
+        {flying && <p class="hint">{w.pointAt(mouse)}</p>}
+      </div>
       {tools.main}
       {tools.status}
       {gifts.length > 0 && (

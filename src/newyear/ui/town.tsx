@@ -194,7 +194,7 @@ export function Town({ id, step }: { id: string; step: string }) {
     const begin = () => {
       const lead = view.opensAt - clock()
       if (document.hidden || isPlaying() || lead < 1200) return
-      playShow({ lead, name: view.isOwner ? view.name : undefined, gifts: midnightGifts, onEnd: ended })
+      playShow({ lead, name: view.isOwner ? view.name : undefined, owner: view.name, gifts: midnightGifts, onEnd: ended })
     }
     begin()
     document.addEventListener('visibilitychange', begin)

@@ -12,6 +12,7 @@ import { type Clock, Countdown, dayOf, myMidnight, timeOf } from './clock'
 import { SendGift } from './gift'
 import { AgainIcon, CapsuleIcon, FireworkIcon, HouseIcon, LanternIcon, PlayIcon } from './icons'
 import { LEAD, SoundOffer } from './owner'
+import { sealed, useStanding, useTheirSky } from './names'
 import { type Ending, playShow, useAwake, useMusic } from './show'
 import { Spring } from './spring'
 
@@ -49,6 +50,7 @@ export function Friend(props: FriendProps) {
   const can = kind && (kind === 'capsule' ? left.capsules : left.sky) > 0
   const sent = step.endsWith('-sent')
   const { remind, status } = useRemind(view)
+  useStanding(name, sealed, 'sealed', !view.open)
 
   if (sent && kind) return <Sent {...props} kind={kind} />
   if (kind && can) return <SendGift view={view} step={step} refresh={refresh} update={update} />
@@ -192,9 +194,10 @@ function Morning({ view, seen, onWatched, missed }: FriendProps & { missed: bool
   const { scene } = useStage()
   const { id, name, counts, left } = view
   useMusic()
+  useTheirSky(view.sky ?? [], name, seen)
   const watch = () => {
     void unlock()
-    playShow({ lead: LEAD, gifts: view.sky ?? [], onEnd: onWatched })
+    playShow({ lead: LEAD, owner: name, gifts: view.sky ?? [], onEnd: onWatched })
   }
   return (
     <div class="step" key="morning">

@@ -26,6 +26,8 @@ export type Waiting = {
   land(kind: GiftKind, nth: number): void
   /** One leaves the snow for good. `out` becomes the place it left. */
   leave(kind: GiftKind, nth: number, out: THREE.Vector3): THREE.Vector3
+  /** Everything that stands in the snow now, and where. */
+  each(tell: (kind: GiftKind, nth: number, place: Place) => void): void
   /** Everything that left is back. */
   restore(): void
   /** Moves what is moving. True while anything is. */
@@ -176,6 +178,9 @@ export function createWaiting(high: boolean, calm: boolean, puffs: Puffs, landed
       pose(kind, n, 0)
       shade()
       return out.set(p.x, p.y, p.z)
+    },
+    each(tell) {
+      for (const kind of GIFT_KINDS) stands[kind].forEach((s, nth) => { if (s.shown && s.landed) tell(kind, nth, places[s.seat]!) })
     },
     restore() {
       for (const kind of GIFT_KINDS) stands[kind].forEach((s, nth) => {

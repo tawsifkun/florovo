@@ -13,6 +13,7 @@ import { Visit } from './ui/codes'
 import { Create } from './ui/create'
 import { Home, NotFound } from './ui/home'
 import { ratingMark } from './ui/icons'
+import { NamesLayer } from './ui/names'
 import { ShowLayer, usePlaying } from './ui/show'
 import { Town } from './ui/town'
 import { Try } from './ui/try'
@@ -116,6 +117,7 @@ export function App() {
         </main>
         <SupportButton corner />
       </div>
+      <NamesLayer />
       <ShowLayer />
       <Help open={help} onClose={() => setHelp(false)} />
       <SupportSheet page="newyear" mark={ratingMark} />

@@ -10,7 +10,7 @@ import { createShow, type ShowStage } from './show'
 import { createSky, nightRoom, type SkyView } from './sky'
 import { createPuffs, createSnowfall, type Puffs } from './snowfall'
 import { finish, openAll, STORY } from './story'
-import type { CapsuleModel, Insets, LanternModel, Quality, ShowControl, Town, TownScene } from './types'
+import type { CapsuleModel, Insets, LanternModel, Light, Quality, ShowControl, Town, TownScene } from './types'
 import { createWaiting, SIZE } from './waiting'
 import { buildTown } from './world'
 import { snowAt } from './world/layout'
@@ -328,17 +328,36 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     fresh = false
   }
 
-  // The front page's fireworks.
+  // Whose firework is where, for as long as its sparks can be seen.
+  type Aloft = Pick<Light, 'key' | 'item' | 'part' | 'age' | 'lasts'> & { at: THREE.Vector3; size: number }
+  let aloft: Aloft[] = [], keys = 0
+  const opened: ShowStage['opened'] = (item, part, style, at, size) =>
+    void aloft.push({ key: ++keys, item, part, at: at.clone(), size, age: 0, lasts: style.shape === 'willow' ? 4.2 : style.shape === 'palm' ? 3.4 : 2.7 })
+  /** Pixels of the screen for a place in the world, and how many of them one world unit is there. */
+  function onScreen(at: THREE.Vector3) {
+    spot.copy(at).sub(camera.position)
+    const unit = height / (2 * tan * Math.max(0.1, spot.dot(camera.getWorldDirection(forward))))
+    spot.copy(at).project(camera)
+    return { x: ((spot.x + 1) / 2) * width, y: ((1 - spot.y) / 2) * height, unit }
+  }
+
+  // The front page's fireworks, or friends' own over a town that has seen its midnight.
+  let friends: readonly FireworkStyle[] = []
   let ambient = false, nextAmbient = 0, turn = Math.floor(Math.random() * AMBIENT.length), side = 1
   function playAmbient(now: number) {
-    if (!ambient || chosen || !drawable || now < nextAmbient) return
+    if (!ambient || performing || chosen || !drawable || now < nextAmbient) return
     side = -side
-    const size = overRoofs(side * (0.15 + Math.random() * 0.75), 0.55 + Math.random() * 0.25, spot)
-    turn = (turn + 5) % AMBIENT.length
-    if (calm) fireworks.open(AMBIENT[turn]!, spot, size)
-    else fireworks.launch({ style: AMBIENT[turn]!, from: behind(spot.x * 0.5, lift), to: spot, rise: 1000, size })
+    const theirs = friends.length > 0, share = theirs ? 0.85 + Math.random() * 0.15 : 0.55 + Math.random() * 0.25
+    const size = overRoofs(side * (0.15 + Math.random() * (theirs ? 0.5 : 0.75)), share, spot)
+    turn = theirs ? (turn + 1) % friends.length : (turn + 5) % AMBIENT.length
+    const item = turn, style = (theirs ? friends : AMBIENT)[item]!, there = spot.clone()
+    const onOpen = () => { if (theirs && ambient) opened(item, 'gift', style, there, size) }
+    if (calm) {
+      fireworks.open(style, spot, size)
+      onOpen()
+    } else fireworks.launch({ style, from: behind(spot.x * 0.5, lift), to: spot, rise: 1000, size, onOpen })
     lastOpen = now + 1000
-    nextAmbient = now + 4000 + Math.random() * 3000
+    nextAmbient = now + (theirs ? 4600 : 4000) + Math.random() * (theirs ? 1400 : 3000)
   }
 
   // The show
@@ -358,9 +377,11 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       staging = { from: staged, to: on ? 1 : 0, start: performance.now(), ms: calm ? Math.min(ms, 400) : ms }
     },
     setHush: (v) => void (hushTo = v),
+    opened,
   }
   function backToEveryday() {
     performing = false
+    aloft = []
     control = undefined
     if ((staging?.to ?? staged) !== 0) stage.setView(false, 900)
     hushTo = 0
@@ -492,6 +513,10 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     if (performing && !show?.on) backToEveryday()
     const paused = performing && control?.paused === true
     fireworks.step(paused ? 0 : dt, camera, height * ratio)
+    if (aloft.length && !paused) {
+      for (const one of aloft) one.age += dt
+      aloft = aloft.filter((one) => one.age < one.lasts)
+    }
     if (!calm) town?.tick(clock)
     const unit = (height * ratio) / (2 * tan)
     puffs.step(dt, unit)
@@ -653,16 +678,49 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       waiting.land(kind, seat.nth)
       town.setLit(alight())
     },
-    ambient(on) {
+    ambient(on, theirs = []) {
       if (on && !ambient) nextAmbient = Math.max(nextAmbient, performance.now() + 900)
+      // The first friend's goes first.
+      if (theirs.length && theirs !== friends) turn = -1
+      else if (!theirs.length && friends.length) turn = Math.floor(Math.random() * AMBIENT.length)
+      if (!on || theirs !== friends) aloft = []
+      friends = theirs
       ambient = on
       awake = performance.now() + 900
+    },
+    lights() {
+      const all = aloft.map((one): Light => {
+        const { x, y, unit } = onScreen(one.at)
+        return { key: one.key, item: one.item, part: one.part, age: one.age, lasts: one.lasts, x, y, r: BURST_R * one.size * unit }
+      })
+      show?.lanterns((item, at, tall, age) => {
+        const { x, y, unit } = onScreen(at)
+        all.push({ key: -1 - item, item, part: 'lantern', age, lasts: Infinity, x, y, r: (tall / 2) * unit })
+      })
+      return all
+    },
+    standing(x, y) {
+      let best: { kind: GiftKind; nth: number } | null = null, near = Infinity
+      const at = new THREE.Vector3(), found = new THREE.Vector3()
+      waiting.each((kind, nth, place) => {
+        at.set(place.x, place.y + (kind === 'firework' ? 0.3 : 0.12), place.z)
+        const p = onScreen(at), away = Math.hypot((p.x - x) * (kind === 'firework' ? 1.7 : 1), p.y - y) / Math.max(15, p.unit * 0.34)
+        if (away > 1 || away >= near) return
+        near = away
+        best = { kind, nth }
+        found.copy(at)
+      })
+      if (!best || !town) return null
+      const way = found.sub(camera.position), far = way.length()
+      const ray = new THREE.Raycaster(camera.position, way.normalize(), 0.1, far - 0.25)
+      return ray.intersectObjects(town.blockers, true).length ? null : best
     },
     startShow(options) {
       control?.stop()
       show?.dispose()
       putAway()
       chosen = null
+      aloft = []
       fireworks.clear()
       waiting.restore()
       town?.setLit(alight())

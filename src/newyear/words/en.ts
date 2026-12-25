@@ -165,7 +165,9 @@ const en = {
   lasts: (minutes: number) => `The show takes about ${minutes === 1 ? 'a minute' : `${minutes} minutes`}. Turn the sound up.`,
   startShow: 'Start the show',
   justRead: 'Just read them',
-  after: 'The sky is quiet again',
+  after: 'That was your midnight',
+  /** Friends' fireworks go on going up over the town. `mouse`: there is one to point with. */
+  pointAt: (mouse: boolean): string => (mouse ? 'Point at a firework to see who sent it.' : 'Tap a firework to see who sent it.'),
   afterWishes: (n: number, leaves: string) => `${n === 1 ? 'Your wish stays' : `All ${n} wishes stay`} here until ${leaves}. After that the town is cleared away.`,
   afterNone: (leaves: string) => `The town stays here until ${leaves}, then it’s cleared away.`,
   watchAgain: 'Watch it again',
@@ -194,6 +196,11 @@ const en = {
   yours: 'Yours',
   /** At the finale, like the end of a film. `others` is how many more there were. */
   sentBy: (names: string[], others: number) => ({ line: 'This sky was made by', names: others > 0 ? [...names, others === 1 ? '1 more friend' : `${others} more friends`] : names }),
+
+  // On the paper tag of whatever someone points at
+  secret: 'Secret until midnight',
+  secretCapsule: `Sealed until ${CAPSULES_OPEN}`,
+  onlyOwner: (name: string) => `Only ${name} can see who sent it`,
 
   // Capsules, once buried
   sealed: (n: number) => `${predictions(n)}, sealed until ${CAPSULES_OPEN}.`,
