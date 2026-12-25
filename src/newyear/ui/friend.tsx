@@ -174,12 +174,13 @@ function Sent({ view, kind }: FriendProps & { kind: GiftKind }) {
 
 /** The last minute, for a friend who stayed to watch. */
 function Nearly({ view, clock }: FriendProps) {
+  const { trouble } = useStage()
   useAwake()
   useMusic()
   return (
     <div class="step" key="soon">
       <Title>{w.soon}</Title>
-      <p>{w.soonBody}</p>
+      {!trouble && <p>{w.soonBody}</p>}
       <Countdown until={view.opensAt} clock={clock} />
       <SoundOffer />
     </div>

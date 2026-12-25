@@ -178,7 +178,7 @@ export function Waiting(props: TownProps & { saved: boolean }) {
         {tools.drawer}
       </div>
       {reminder.status}
-      <p class="hint">{w.opensItself}</p>
+      {!tools.trouble && <p class="hint">{w.opensItself}</p>}
       <SupportButton />
       {tools.sheet}
     </div>
@@ -215,12 +215,13 @@ export function SoundOffer() {
 
 /** The last minute. At ten seconds the show takes over from here by itself. */
 export function Soon({ view, clock }: TownProps) {
+  const { trouble } = useStage()
   useAwake()
   useMusic()
   return (
     <div class="step" key="soon">
       <Title>{w.soon}</Title>
-      <p>{w.soonBody}</p>
+      {!trouble && <p>{w.soonBody}</p>}
       <Countdown until={view.opensAt} clock={clock} />
       <SoundOffer />
     </div>

@@ -73,10 +73,10 @@ const en = {
   makeAnother: 'Make another town',
   editTown: 'Edit town',
   townCode: 'Town code',
-  days: (n: number) => (n === 1 ? 'day' : 'days'),
-  hours: (n: number) => (n === 1 ? 'hour' : 'hours'),
-  minutes: (n: number) => (n === 1 ? 'minute' : 'minutes'),
-  seconds: (n: number) => (n === 1 ? 'second' : 'seconds'),
+  days: (n: number): string => (n === 1 ? 'day' : 'days'),
+  hours: (n: number): string => (n === 1 ? 'hour' : 'hours'),
+  minutes: (n: number): string => (n === 1 ? 'minute' : 'minutes'),
+  seconds: (n: number): string => (n === 1 ? 'second' : 'seconds'),
   /** Read out instead of the ticking numbers. */
   leftSpoken: (days: number, hours: number, minutes: number) =>
     days > 0
@@ -106,7 +106,7 @@ const en = {
   /** `time` ticks: "09:41:22". */
   untilMidnight: (days: number, time: string) => `${days === 0 ? '' : days === 1 ? '1 day and ' : `${days} days and `}${time} until your midnight`,
   deleted: 'Your town and everything in it has been deleted.',
-  welcome: (n: number) => (n > 1 ? 'Welcome back. Your towns are still under snow.' : 'Welcome back. Your town is still under snow.'),
+  welcome: (n: number): string => (n > 1 ? 'Welcome back. Your towns are still under snow.' : 'Welcome back. Your town is still under snow.'),
   makeMine: 'Make my town',
   /** Without a name it is the person's own, only town. */
   goTo: (name?: string) => (name ? `Go to ${townOf(name)}` : 'Go to my town'),
@@ -154,7 +154,7 @@ const en = {
   allowNew: 'Allow new ones',
   stopNew: 'Stop new ones',
   deleteTown: 'Delete this town',
-  deleteAsk: (counts: Counts) =>
+  deleteAsk: (counts: Counts): string =>
     counts.firework + counts.lantern + counts.capsule === 0 ? 'Delete this town? You can’t get it back.' : 'Delete this town and everything your friends sent? You can’t get it back.',
 
   // The owner, at midnight and after
@@ -256,7 +256,7 @@ const en = {
   sentLanternBody: (name: string) => `It rises at midnight. Only ${name} will see your wish.`,
   sentCapsule: 'It’s buried',
   sentCapsuleBody: (name: string) => `${name} can dig it up on ${CAPSULES_OPEN}.`,
-  ownSentBody: (left: number) => (left === 0 ? `See you on ${CAPSULES_OPEN}. That was your last one.` : `See you on ${CAPSULES_OPEN}.`),
+  ownSentBody: (left: number): string => (left === 0 ? `See you on ${CAPSULES_OPEN}. That was your last one.` : `See you on ${CAPSULES_OPEN}.`),
   sendAnother: (left: number) => `Send another (${left} left)`,
   buryAnother: (left: number) => `Bury another (${left} left)`,
   backToTown: 'Back to the town',
