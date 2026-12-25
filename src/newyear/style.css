@@ -348,6 +348,10 @@ h2,
   .controls {
     top: 24px;
   }
+  /* A town has one tab more than a garden, and all of them fit beside it. */
+  [role='tablist'] {
+    gap: 12px;
+  }
   .part {
     margin-top: 12px;
   }
