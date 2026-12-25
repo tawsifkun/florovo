@@ -25,7 +25,15 @@ export function setSound(next: boolean) {
     wake()
     play('pop')
   } else void context?.suspend()
+  tell()
 }
+
+const told = new Set<() => void>()
+const tell = () => told.forEach((hear) => hear())
+/** `hear` runs whenever sound is switched on or off, and whenever the browser starts or stops allowing it. */
+export const onSound = (hear: () => void) => void told.add(hear)
+/** The page's one AudioContext, once there is one. */
+export const audio = () => context
 
 let context: AudioContext | undefined
 const ready = new Map<Sound, AudioBuffer>()
@@ -62,10 +70,13 @@ function tidy(from: AudioBuffer): AudioBuffer {
 }
 
 /** Browsers stay silent until the first tap or key. */
-function wake() {
+export function wake() {
   if (!on) return
   loadSounds()
-  context ??= new AudioContext({ latencyHint: 'interactive' })
+  if (!context) {
+    context = new AudioContext({ latencyHint: 'interactive' })
+    context.onstatechange = tell
+  }
   if (context.state !== 'running') void context.resume().catch(() => {})
 }
 for (const event of ['pointerdown', 'pointerup', 'keydown']) addEventListener(event, wake, { capture: true, passive: true })
