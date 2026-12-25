@@ -73,8 +73,9 @@ const pt: Words = {
   ],
   support: `Apoie o ${SITE}`,
 
-  personal: 'Este é um projeto pessoal',
-  personalBody: `Não tem empresa por trás do ${SITE}, só eu. Se ele fez você sorrir, o que mais me ajuda é uma doação ou uma avaliação.`,
+  reviewOrDonate: 'Avaliar ou doar',
+  smile: 'Espero que meu projetinho bobo tenha feito você sorrir, com todos esses bilhetes dos seus amigos e da sua família.',
+  personalBody: `O ${SITE} é um projeto pessoal. Não tem empresa por trás, só eu, então o que mais me ajuda é uma doação ou uma avaliação.`,
   donate: 'Doar',
   donateSoon: 'Em breve vai dar para doar',
   donateSoonBody: 'Ainda não dá para doar. Enquanto isso, uma avaliação ajuda muito, e compartilhar seu jardim também.',

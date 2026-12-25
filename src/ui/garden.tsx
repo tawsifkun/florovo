@@ -5,14 +5,14 @@ import { lang, t } from '../lang'
 import { Confirm, copyLabel, Primary, Quiet, Title, Trouble, useCopy } from './bits'
 import { OwnerCodes, Visit } from './codes'
 import { Hunt } from './hunt'
-import { BinIcon, BrushIcon, CopyIcon, EggIcon, HeartIcon, KeyIcon, LockIcon, OptionsIcon, RenewIcon, SendIcon, ShareIcon } from './icons'
+import { BinIcon, BrushIcon, CopyIcon, EggIcon, KeyIcon, LockIcon, OptionsIcon, RenewIcon, SendIcon, ShareIcon } from './icons'
 import { LookTabs } from './pages'
 import { go, Link } from './router'
 import { play } from '../sound'
 import { useLook, useShower, useStage } from './stage'
 import { arrivedKey, clearArrivedKey, forgetGarden, ownedGarden, saveGarden } from './store'
 import { Story } from './story'
-import { openSupport } from './support'
+import { SupportButton, SupportNote } from './support'
 import { Visitor } from './visitor'
 import { countdown, huntDay, shortDate } from './words'
 
@@ -285,9 +285,6 @@ function Waiting({ view, ownerKey, saved, refresh }: OwnerProps & { saved: boole
           <Quiet icon={<OptionsIcon />} expanded={more} controls="more" onClick={() => setMore(!more)}>
             {t.options}
           </Quiet>
-          <Quiet icon={<HeartIcon />} class="heart" onClick={() => openSupport()}>
-            {t.support}
-          </Quiet>
         </div>
         {more && (
           <div class="drawer" id="more">
@@ -333,6 +330,7 @@ function Waiting({ view, ownerKey, saved, refresh }: OwnerProps & { saved: boole
           </div>
         )}
       </div>
+      <SupportButton />
       {!trouble && <Story view={view} link={link} privateLink={privateLink} open={story} onClose={() => setStory(false)} />}
     </div>
   )
@@ -348,6 +346,7 @@ function OwnerHunt({ view, ownerKey, updateEggs }: HuntOwner) {
       eggs={view.eggs ?? []}
       title={t.happyEaster(name)}
       intro={t.huntIntro}
+      thanks={<SupportNote />}
       more={
         <>
           <Quiet icon={<BrushIcon />} onClick={() => go(`/g/${id}`, 'edit')}>

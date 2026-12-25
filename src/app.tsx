@@ -10,7 +10,7 @@ import { SoundIcon } from './ui/icons'
 import { Create, Home, NotFound, Try } from './ui/pages'
 import { Link, usePlace } from './ui/router'
 import { StageContext, useInsets, useScene } from './ui/stage'
-import { SupportSheet } from './ui/support'
+import { SupportButton, SupportSheet } from './ui/support'
 
 /** The browser's own list, laid invisibly over the two letters, so phones open their native picker. */
 function LanguagePicker() {
@@ -106,6 +106,7 @@ export function App() {
           )}
         </div>
       </main>
+      <SupportButton corner />
       <Help open={help} onClose={() => setHelp(false)} />
       <SupportSheet page="easter" />
     </StageContext.Provider>

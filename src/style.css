@@ -432,7 +432,7 @@ main :is(a, button, label, input, textarea) {
   background: #b23c28;
   color: #fffaf0;
 }
-.heart .icon {
+.mini .icon {
   fill: #e2674d;
   stroke: #e2674d;
 }
@@ -442,6 +442,7 @@ main :is(a, button, label, input, textarea) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 11px 8px;
 }
+.tiles:has(> :nth-child(2):last-child),
 .tiles:has(> :nth-child(4):last-child) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -852,16 +853,48 @@ textarea:focus-visible {
 /* Donations and reviews */
 .support {
   display: grid;
-  gap: 8px;
-  width: 100%;
-  padding: 18px 18px 22px;
-  border-radius: 16px;
+  gap: 6px;
+  padding: 14px 16px 18px;
+  border-radius: 14px;
 }
 .support h2 {
-  font-size: 1.1875rem;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+.support p {
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.45;
 }
 .support .row {
   margin-top: 6px;
+}
+.support .row.even > * {
+  --lift: 3px;
+  min-height: 42px;
+  padding-block: 8px;
+  font-size: 0.9375rem;
+}
+.mini {
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 0.8125rem;
+}
+.mini.mini:has(> .icon) {
+  padding-inline-start: 11px;
+}
+.mini .icon {
+  width: 16px;
+  height: 16px;
+}
+.corner {
+  position: fixed;
+  bottom: 24px;
+  left: var(--gutter);
+  z-index: 2;
+  display: none;
 }
 .rating {
   display: flex;
@@ -914,10 +947,6 @@ textarea:focus-visible {
 .rating > .strong {
   flex-basis: 100%;
   min-height: 1.5em;
-}
-/* The whole note has room beside the garden, not above it. */
-.support.wide {
-  display: none;
 }
 
 /* Codes */
@@ -1087,14 +1116,6 @@ progress::-moz-progress-bar {
   box-shadow:
     0 1px 2px rgb(43 33 24 / 0.1),
     0 10px 24px -10px rgb(43 33 24 / 0.32);
-}
-/* On paper already, so only a line sets it apart */
-.paper .support {
-  margin-top: 24px;
-  padding: 20px 0 4px;
-  border-top: 1px solid rgb(43 33 24 / 0.16);
-  border-radius: 0;
-  box-shadow: none;
 }
 .paper {
   width: min(100% - 32px, 440px);
@@ -1327,16 +1348,13 @@ progress::-moz-progress-bar {
     padding-inline: 4px;
   }
 }
-@media (min-width: 900px) and (min-height: 700px) {
-  .support.wide {
-    display: grid;
+/* Room in the corner. The thank-you has the same two buttons, so it takes over from this one. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .corner {
+    display: inline-flex;
   }
-  .tiles.fit {
-    grid-template-columns: none;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-  }
-  .narrow {
+  :root:has(main .support) .corner,
+  .mini.inline {
     display: none;
   }
 }
@@ -1348,7 +1366,7 @@ progress::-moz-progress-bar {
     font-size: 1.5rem;
   }
   main {
-    padding-block: 88px 48px;
+    padding-block: 88px 80px;
   }
   h1 {
     font-size: 2.25rem;

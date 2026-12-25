@@ -36,14 +36,26 @@ function SupportButtons() {
   )
 }
 
-/** The note in place, for the end of something: an egg hidden, a hunt finished. */
-export function SupportNote({ class: name = '' }: { class?: string }) {
+/** The thank-you, only once somebody has opened every egg their friends hid. */
+export function SupportNote() {
   return (
-    <section class={`support ${name}`}>
-      <h2>{t.personal}</h2>
+    <section class="support">
+      <h2>{t.smile}</h2>
       <p>{t.personalBody}</p>
       <SupportButtons />
     </section>
+  )
+}
+
+/**
+ * The small button the rest of the time. It keeps to the corner where the controls stand beside the garden (`corner`),
+ * and comes last on a few pages where they are below it.
+ */
+export function SupportButton({ corner }: { corner?: boolean }) {
+  return (
+    <Quiet icon={<HeartIcon />} class={`mini ${corner ? 'corner' : 'inline'}`} onClick={() => openSupport()}>
+      {t.reviewOrDonate}
+    </Quiet>
   )
 }
 
@@ -90,7 +102,7 @@ function Rating({ value, onChange, mark }: { value: number; onChange: (value: nu
 
 const EMPTY = { rating: 0, name: '', message: '' }
 
-/** One sheet for the note, the review and its thanks. Drawn once, at the root of the page. */
+/** One sheet for the two buttons, the review and its thanks. Drawn once, at the root of the page. */
 export function SupportSheet({ page, mark = eggMark }: { page: ReviewPage; mark?: Mark }) {
   const [open, setOpen] = useState(false)
   const [sheet, setSheet] = useState<Sheet>('note')
@@ -142,16 +154,11 @@ export function SupportSheet({ page, mark = eggMark }: { page: ReviewPage; mark?
     setBusy(false)
   }
 
-  const titles: Record<Sheet, string> = { note: t.personal, soon: t.donateSoon, review: t.reviewTitle, thanks: t.reviewSent }
+  const titles: Record<Sheet, string> = { note: t.support, soon: t.donateSoon, review: t.reviewTitle, thanks: t.reviewSent }
   return (
     <Paper open={open} onClose={() => setOpen(false)} label={titles[sheet]} class="help">
       <div ref={box} class="step">
-        {sheet === 'note' && (
-          <>
-            <p>{t.personalBody}</p>
-            <SupportButtons />
-          </>
-        )}
+        {sheet === 'note' && <SupportButtons />}
         {sheet === 'soon' && (
           <>
             <p>{t.donateSoonBody}</p>

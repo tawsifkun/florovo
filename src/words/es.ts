@@ -73,8 +73,9 @@ const es: Words = {
   ],
   support: `Apoya a ${SITE}`,
 
-  personal: 'Este es un proyecto personal',
-  personalBody: `Detrás de ${SITE} no hay una empresa, solo yo. Si te sacó una sonrisa, lo que más me ayuda es una donación o una reseña.`,
+  reviewOrDonate: 'Reseña o donación',
+  smile: 'Ojalá mi proyectito tonto te haya sacado una sonrisa, con todas estas notas de tus amigos y tu familia.',
+  personalBody: `${SITE} es un proyecto personal. Detrás no hay una empresa, solo yo, así que lo que más me ayuda es una donación o una reseña.`,
   donate: 'Donar',
   donateSoon: 'Pronto podrás donar',
   donateSoonBody: 'Todavía no se puede donar. Mientras tanto, una reseña ayuda mucho, y compartir tu jardín también.',

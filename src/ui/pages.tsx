@@ -5,13 +5,13 @@ import { api, messageOf } from '../api'
 import { lang, t } from '../lang'
 import { type Choice, Choices, Field, focusFirstProblem, Primary, Quiet, refusal, Tabs, Title, Trouble } from './bits'
 import { Hunt } from './hunt'
-import { BackIcon, BowlMark, GLAZES, HeartIcon, KeyIcon, PlusIcon, SearchIcon, ShuffleIcon } from './icons'
+import { BackIcon, BowlMark, GLAZES, KeyIcon, PlusIcon, SearchIcon, ShuffleIcon } from './icons'
 import { go, Link } from './router'
 import { sampleEggs } from './samples'
 import { play } from '../sound'
 import { firstTime, useLook, useStage } from './stage'
 import { myGardens, saveGarden, useDraft } from './store'
-import { openSupport, SupportNote } from './support'
+import { SupportButton } from './support'
 
 /** The main button: into the garden someone already has, or on to making their first. */
 function MyGarden() {
@@ -62,7 +62,7 @@ export function Home({ step }: { step: string }) {
           {t.goTo(garden.name)}
         </Link>
       ))}
-      <div class="tiles fit">
+      <div class="tiles">
         {mine.length > 0 && (
           <Link to="/new" class="quiet">
             <PlusIcon />
@@ -77,12 +77,8 @@ export function Home({ step }: { step: string }) {
           <KeyIcon />
           {t.haveCodes}
         </Link>
-        {/* On a phone the whole note would cover the garden, so there it is behind this button. */}
-        <Quiet icon={<HeartIcon />} class="heart narrow" onClick={() => openSupport()}>
-          {t.support}
-        </Quiet>
       </div>
-      <SupportNote class="wide" />
+      <SupportButton />
     </div>
   )
 }

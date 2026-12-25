@@ -7,7 +7,6 @@ import { BinIcon, EggMark, HintIcon, NoteIcon } from './icons'
 import { markMoved } from './router'
 import { play } from '../sound'
 import { useShower, useStage } from './stage'
-import { SupportNote } from './support'
 
 type HuntProps = {
   /** Tells one hunt from another, so each is welcomed once. */
@@ -20,11 +19,13 @@ type HuntProps = {
   onRemove?: (egg: Egg) => Promise<string>
   /** Shown once every egg has been found. */
   end: (total: number) => { title: string; body: ComponentChildren }
+  /** Said after the last note has been read. */
+  thanks?: ComponentChildren
   /** More things to do, beside the hint. */
   more?: ComponentChildren
 }
 
-export function Hunt({ id: hunt, eggs: given, title, intro, onFound, onRemove, end, more }: HuntProps) {
+export function Hunt({ id: hunt, eggs: given, title, intro, onFound, onRemove, end, thanks, more }: HuntProps) {
   const { scene, trouble } = useStage()
   const [eggs, setEggs] = useState(given)
   // The example's notes change language with the page.
@@ -114,6 +115,7 @@ export function Hunt({ id: hunt, eggs: given, title, intro, onFound, onRemove, e
         <div class="step" key="done">
           <Title>{last.title}</Title>
           {last.body}
+          {found.length > 0 && thanks}
           <Trouble>{error}</Trouble>
           {found.length > 0 && (
             <>
@@ -122,7 +124,6 @@ export function Hunt({ id: hunt, eggs: given, title, intro, onFound, onRemove, e
             </>
           )}
           {more && <div class="row">{more}</div>}
-          <SupportNote />
         </div>
       ) : (
         <div class="step" key="hunt">

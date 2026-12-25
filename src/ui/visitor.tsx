@@ -9,7 +9,6 @@ import { go, Link } from './router'
 import { play } from '../sound'
 import { anySpot, useShower, useStage } from './stage'
 import { myGardens, useDraft } from './store'
-import { SupportNote } from './support'
 import { huntDay } from './words'
 
 type Tab = 'pattern' | 'base' | 'mark'
@@ -88,7 +87,6 @@ export function Visitor({ view, step, refresh }: VisitorProps) {
             </Quiet>
           )}
         </div>
-        <SupportNote />
       </div>
     )
   }

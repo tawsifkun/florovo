@@ -82,8 +82,10 @@ const en = {
   support: `Support ${SITE}`,
 
   // Donations and reviews
-  personal: 'This is a personal project',
-  personalBody: `There’s no company behind ${SITE}, just me. If it made you smile, a donation or a review would help the most.`,
+  reviewOrDonate: 'Review or donate',
+  /** Said once, after the last egg has been opened. */
+  smile: 'I hope my dumb little project put a little smile on your face, with all these notes from your friends and family.',
+  personalBody: `${SITE} is a personal project. There’s no company behind it, just me, so a donation or a review would help the most.`,
   donate: 'Donate',
   donateSoon: 'Donations open soon',
   donateSoonBody: 'There’s no way to donate just yet. Until there is, a review helps a lot, and so does sharing your garden.',
