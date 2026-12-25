@@ -342,7 +342,7 @@ const LIGHTING = 0.5
 const FORMS: LanternStyle['form'][] = ['sky', 'globe', 'star', 'house']
 
 /** The lanterns are the real models while they are near. High up, where they are a few pixels tall, they become points of the same size and colour. */
-function createLanterns({ scene, calm, quality }: ShowStage) {
+function createLanterns({ scene, camera, calm, quality }: ShowStage) {
   const MOST = 64
   const near = quality === 'high' ? 9 : 4
   const group = new THREE.Group()
@@ -404,7 +404,9 @@ function createLanterns({ scene, calm, quality }: ShowStage) {
           g.visible = true
           g.position.set(x, y, z)
           g.scale.setScalar(size)
-          g.rotation.set(0.05 * free, s + a * 0.22 * free, -Math.cos(a * 0.85 + s) * 0.09 * free)
+          // A star is flat, so it swings to and fro and never shows only its edge. The others turn right round.
+          const turn = FORMS[one.form] === 'star' ? Math.atan2(camera.position.x - x, camera.position.z - z) + Math.sin(a * 0.5 + s) * 0.65 : s + a * 0.22 * free
+          g.rotation.set(0.05 * free, turn, -Math.cos(a * 0.85 + s) * 0.09 * free)
           one.model.setGlow(lit)
         }
         at.set([x, y, z, size * LANTERN_TALL * 0.5], i * 4)

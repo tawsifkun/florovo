@@ -285,4 +285,4 @@ export function createFireworks(quality: Quality, calm: boolean): Fireworks {
 }
 
 /** The most sparks each shape sends off, so its room is the right size. */
-const ROOM: Record<FireworkStyle['shape'], number> = { peony: 146, willow: 84, palm: 212, ring: 196, heart: 250, star: 236, bloom: 272, spiral: 70, crackle: 392, egg: 238 }
+const ROOM: Record<FireworkStyle['shape'], number> = { peony: 146, willow: 84, palm: 330, ring: 196, heart: 250, star: 236, bloom: 272, spiral: 70, crackle: 392, egg: 238 }

@@ -213,7 +213,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     const middle = aimCamera(scout, planned, width, height, aim, k), roofs = planned.y - (ROOFS * planned.unit) / aim.zoom
     // As large as the sky allows. On a wide screen the town is far away, so they come towards us to be large enough.
     const r = Math.min(width * 0.235, roofs * 0.33), d = clamp((BURST_R * height) / (2 * tan * r), middle * 0.55, middle + BEHIND)
-    const low = roofs - r * 0.3, top = Math.min(low - 40, r * 0.86 + height * 0.015)
+    const low = roofs - r * 0.3, top = Math.min(low - 40, r * (width < height ? 0.86 : 1.06) + height * 0.015)
     const half = Math.min(width / 2 - r * 0.45, (low - top) * 1.5 + r)
     return through(scout, planned.x + x * half, low + (top - low) * y, width, height, d, out)
   }
@@ -705,14 +705,14 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
         g.scale.setScalar(1 + (h.scale - 1) * k)
         g.rotation.set(0.14 * k, facing - 1.2 * (1 - k), Math.sin(k * Math.PI) * 0.35, 'YXZ')
       })
-      const stay = (sink: number) => {
+      const stay = () => {
         const h = hold(0.46, CAPSULE_H)
         g.position.copy(h.at)
-        g.position.y -= (CAPSULE_H * 0.5 + sink) * h.scale
+        g.position.y -= CAPSULE_H * 0.5 * h.scale
         g.scale.setScalar(h.scale)
       }
       await tween(420, (t) => {
-        stay(0)
+        stay()
         g.rotation.z = Math.sin(t * Math.PI * 6) * 0.09 * (1 - t * 0.4)
       })
       // The sparks stay with the capsule while the camera drifts.
@@ -726,18 +726,20 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
         spill!.points.scale.copy(g.scale)
       }
       const part = tween(700, (t) => {
-        stay(0)
+        stay()
         g.rotation.z = 0
         model.setOpen(outCubic(t))
         mouth()
       })
       void part
         .then(() => tween(700, () => {
-          stay(0)
+          stay()
           mouth()
         }))
-        .then(() => tween(560, (t) => {
-          stay(2.6 * t * t)
+        // Its prediction is on the screen by now, so the empty capsule makes itself small and is gone.
+        .then(() => tween(320, (t) => {
+          stay()
+          g.scale.multiplyScalar(Math.max(0.001, 1 - t * t))
         }))
         .then(() => {
           g.removeFromParent()

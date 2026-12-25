@@ -150,7 +150,7 @@ export const SHAPES: Record<FireworkStyle['shape'], (m: Maker) => void> = {
   /** A few thick arms that arch over, each shedding leaves of sparks all the way like a palm frond. */
   palm(m) {
     const s = m.spark, R = REACH * m.size
-    const arms = m.share > 0.7 ? 11 : 9, thick = m.share > 0.6 ? 6 : 3, leaves = m.share > 1.1 ? 20 : m.share > 0.7 ? 14 : 8, turn = m.rand() * TAU
+    const arms = m.share > 0.7 ? 13 : 9, thick = m.share > 0.6 ? 6 : 3, leaves = Math.round(m.share * (m.share > 0.7 ? 19 : 14)), turn = m.rand() * TAU
     const drag = 1.45, fall = 0.92
     for (let i = 0; i < arms; i++) {
       const last = i === arms - 1
@@ -174,8 +174,8 @@ export const SHAPES: Record<FireworkStyle['shape'], (m: Maker) => void> = {
         s.delay = t
         s.fall = 0.75 + m.rand() * 0.4
         s.life = 0.9 + m.rand() * 0.8
-        v.copy(w).multiplyScalar(0.55).addScaledVector(m.right, (m.rand() - 0.5) * 1.3).addScaledVector(m.up, (m.rand() - 0.6) * 0.9)
-        send(m, R * 0.16)
+        v.copy(w).multiplyScalar(0.55).addScaledVector(m.right, (m.rand() - 0.5) * 1.5).addScaledVector(m.up, (m.rand() - 0.6) * 1.1)
+        send(m, R * 0.2)
       }
     }
   },

@@ -19,6 +19,7 @@ import { LookTabs } from './create'
 import { Friend } from './friend'
 import { OwnSent, SendGift } from './gift'
 import { After, Late, Soon, Waiting } from './owner'
+import { Rehearse } from './rehearse'
 import { type Ending, isPlaying, playShow } from './show'
 
 /** `ahead` is how far the server's clock is in front of this computer's, so a wrong clock still finds midnight. */
@@ -266,9 +267,21 @@ export function Town({ id, step }: { id: string; step: string }) {
   if (step === 'codes') return <OwnerCodes view={view} ownerKey={key} privateLink={`${location.origin}${path}#k=${key}`} />
   if (step === 'capsule-sent') return <OwnSent view={view} />
   if (step.startsWith('capsule') && view.left.capsules > 0) return <SendGift view={view} step={step} ownerKey={key} refresh={again} update={update} />
-  if (!view.open) return soon ? <Soon {...owner} /> : <Waiting {...owner} saved={step === 'saved'} />
-  if (digging && view.capsules) return <Dig view={view} capsules={view.capsules} onRemove={remove} />
-  return seen || !scene ? <After {...owner} onRemove={remove} onWatched={ended} read={progress === 'read'} onRead={() => advance('read')} /> : <Late {...owner} onWatched={ended} />
+  if (!view.open && soon) return <Soon {...owner} />
+  return (
+    <>
+      {!view.open ? (
+        <Waiting {...owner} saved={step === 'saved'} />
+      ) : digging && view.capsules ? (
+        <Dig view={view} capsules={view.capsules} onRemove={remove} />
+      ) : seen || !scene ? (
+        <After {...owner} onRemove={remove} onWatched={ended} read={progress === 'read'} onRead={() => advance('read')} />
+      ) : (
+        <Late {...owner} onWatched={ended} />
+      )}
+      {import.meta.env.DEV && <Rehearse view={view} />}
+    </>
+  )
 }
 
 function Failed({ error, retry }: { error: ApiError; retry: () => void }) {

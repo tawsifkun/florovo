@@ -206,7 +206,7 @@ const BULBS = ['#ffb84d', '#ffd98a', '#ff9a5c', '#ffe6b8'].map(hex)
 export function buildStrings(kit: Kit, tower: Vec, hooks: readonly Vec[]) {
   const wires: Geo[] = [], lamps: Geo[] = [], halos: Halo[] = []
   const post = (i: number): Vec => [LAMPS[i]!.x, snowAt(LAMPS[i]!.x, LAMPS[i]!.z) + HEAD + 0.15, LAMPS[i]!.z]
-  const runs: [Vec, Vec, number][] = [[tower, hooks[4]!, 0.2], [tower, hooks[5]!, 0.2], [hooks[5]!, post(0), 0.12], [hooks[4]!, post(1), 0.14]]
+  const runs: [Vec, Vec, number][] = [[tower, hooks[4]!, 0.2], [tower, hooks[5]!, 0.2], [hooks[4]!, post(1), 0.14], [post(1), post(0), 0.13]]
   runs.forEach(([a, b, sag], r) => {
     const on = (t: number): Vec => [mix(a[0], b[0], t), mix(a[1], b[1], t) - sag * 4 * t * (1 - t), mix(a[2], b[2], t)]
     wires.push(paint(tube(Array.from({ length: 7 }, (_, i) => on(i / 6)), () => 0.0045, 12, 3), '#2b3152'))
