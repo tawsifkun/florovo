@@ -13,7 +13,7 @@ import { Night, StageContext, useInsets, useScene } from './stage'
 import { Visit } from './ui/codes'
 import { Create } from './ui/create'
 import { Home, NotFound } from './ui/home'
-import { ratingMark } from './ui/icons'
+import { ratingMark, TownMark } from './ui/icons'
 import { NamesLayer } from './ui/names'
 import { ShowLayer, usePlaying } from './ui/show'
 import { Town } from './ui/town'
@@ -88,6 +88,7 @@ export function App() {
       <div class="page" inert={showing}>
         <header ref={header}>
           <Link to="/newyear" class="wordmark">
+            <TownMark />
             {SITE}
           </Link>
           <div class="tools">

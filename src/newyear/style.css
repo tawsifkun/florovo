@@ -491,3 +491,32 @@ h2,
     opacity: 0;
   }
 }
+
+/* The town's mark in front of the name, on every screen with room for it: on the narrowest the name stands alone. */
+.town-mark {
+  flex: none;
+  margin-inline-end: 8px;
+}
+@media (max-width: 387px) {
+  .wordmark:not(:lang(en)) .town-mark {
+    display: none;
+  }
+}
+@media (max-width: 374px) {
+  .town-mark {
+    display: none;
+  }
+}
+/* Most phones: the buttons stand a little closer, or the mark wouldn't fit, nor "Cómo funciona" on one line at 360px. */
+@media (min-width: 351px) and (max-width: 413px) {
+  .town-mark {
+    width: 26px;
+    margin-inline-end: 6px;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .tools .quiet {
+    padding-inline: 11px;
+  }
+}

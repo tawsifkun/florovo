@@ -343,3 +343,15 @@ export function SkyMark({ sky }: { sky: TownLook['sky'] }) {
     </span>
   )
 }
+
+// ------------------------------------------------------------------ the town's own mark
+
+/** A snowy house with a firework going off behind it. The same drawing as public/newyear-icon.svg. */
+export const TownMark = ({ size = 28 }: { size?: number }) => (
+  <svg class="town-mark" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true" focusable="false">
+    <path fill="#f6b91a" d="M21 24.9 7.7 27.8a3.2 3.2 0 1 1 .1-6.2ZM21.4 23.5 5.6 18.6a3.8 3.8 0 1 1 3.7-6.4ZM22.5 22.4 13.9 13.7a3.2 3.2 0 1 1 5.4-3.1ZM24 22 20.3 5a3.8 3.8 0 1 1 7.4 0ZM25.5 22.4 29 10.9a3.1 3.1 0 1 1 5.1 3.1ZM26.6 23.5 38.9 12.1a3.8 3.8 0 1 1 3.7 6.4ZM27 24.9l13.6-3.3a3.2 3.2 0 1 1 .1 6.2ZM10.5 2.9a2.1 2.1 0 1 1-.01 0ZM37.5 2.4a2.1 2.1 0 1 1-.01 0Z" />
+    <path fill="#4468a6" d="M12.5 30h23l.6 15.5c.1 1.5-.9 2.5-2.4 2.5H14.2c-1.5 0-2.4-1-2.3-2.5Z" />
+    <path fill="#cfdcf2" d="M23.7 13.5c1.5 0 2.7.8 3.7 1.9l12.2 13c2.6 2.9 1 6.5-2.6 6.5-3.1 0-3.5-1.9-6.2-1.9-3 0-3.2 3-6.5 3-3.3 0-3.4-2.4-6.2-2.4-2.7 0-3.2 1.7-6.5 1.7-3.6 0-5.3-3.7-2.7-6.7L20 15.5c1-1.2 2.2-2 3.7-2Z" />
+    <path fill="#f6b91a" d="M21 48v-6a3 3 0 0 1 6 0v6Z" />
+  </svg>
+)
