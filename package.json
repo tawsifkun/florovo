@@ -1,0 +1,32 @@
+{
+  "name": "florovo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Decorate a tiny 3D garden, share the link, and find the eggs your friends hide in it on Easter.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "dev": "vite",
+    "dev:api": "mkdir -p dist && wrangler dev --port 8788 --persist-to .wrangler/dev",
+    "build": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json && vite build",
+    "start": "npm run build && wrangler dev --port 4183",
+    "test": "node --test 'test/*.test.ts'",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@fontsource-variable/onest": "^5.3.2",
+    "@fontsource/young-serif": "^5.3.1",
+    "preact": "^11.3.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
+  }
+}

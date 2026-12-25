@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en" data-sky="morning">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%HEADLINE%</title>
+    <meta name="description" content="Make a tiny garden and share the link. Friends hide painted eggs with notes inside, and on Easter morning you go and find them." />
+    <meta name="theme-color" content="#cfe3ea" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="%SITE%" />
+    <meta property="og:title" content="%HEADLINE%" />
+    <meta property="og:description" content="Make a tiny garden and share the link. Friends hide painted eggs with notes inside, and on Easter morning you go and find them." />
+    <meta property="og:url" content="/" />
+    <meta property="og:image" content="/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A tiny spring garden growing in a ceramic bowl, with painted eggs in the grass." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="%HEADLINE%" />
+    <meta name="twitter:description" content="Make a tiny garden and share the link. Friends hide painted eggs with notes inside, and on Easter morning you go and find them." />
+    <meta name="twitter:image" content="/og.jpg" />
+    <link rel="preload" href="/node_modules/@fontsource/young-serif/files/young-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      /* Enough to paint the sky and the loading egg before anything else arrives. The rest is in src/style.css. */
+      html { background: #e6ebe4; }
+      body { height: 100%; margin: 0; background: linear-gradient(#cfe3ea, #f7ecd6) fixed; }
+      #loader {
+        position: fixed;
+        inset: var(--free-top, calc(50px + env(safe-area-inset-top, 0px))) 0 var(--free-bottom, calc(var(--guess, 246px) + env(safe-area-inset-bottom, 0px))) 0;
+        display: grid;
+        place-content: center;
+        pointer-events: none;
+        transition: opacity 400ms ease, visibility 0s 400ms;
+      }
+      @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+        #loader { inset: 0 0 0 var(--free-left, calc(clamp(20px, 5vw, 80px) + min(400px, 46vw))); }
+      }
+      [data-garden] #loader { opacity: 0; visibility: hidden; }
+      :root:not([data-garden]) #loader { visibility: visible; transition: opacity 400ms ease; }
+      [data-garden] #loader * { animation-play-state: paused; }
+      /* Quick loads are over before this starts */
+      #loader div { animation: egg-in 300ms 400ms ease backwards; }
+      #loader span { position: relative; display: block; width: 52px; height: 67.6px; transform-origin: 50% 92%; animation: egg-loop 2.8s 400ms infinite; }
+      /* Three separate pictures, so the browser can move them even while the garden is being built */
+      #loader svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+      #loader .sprout { color: #5a8f4e; transform: scale(0); transform-origin: 50% 62%; animation: egg-sprout 2.8s 400ms infinite; }
+      #loader .top { animation: egg-top 2.8s 400ms infinite; }
+      [data-sky='moonlit'] #loader .sprout { color: #a3cf93; }
+      @keyframes egg-in { from { opacity: 0; } }
+      @keyframes egg-loop {
+        0% { opacity: 0; transform: none; }
+        6%, 10% { opacity: 1; transform: none; animation-timing-function: ease-in-out; }
+        14% { transform: rotate(-8deg); animation-timing-function: ease-in-out; }
+        19% { transform: rotate(6deg); animation-timing-function: ease-in-out; }
+        24% { transform: rotate(-6deg); animation-timing-function: ease-in-out; }
+        29% { transform: rotate(4deg); animation-timing-function: ease-in-out; }
+        33% { transform: none; }
+        88% { opacity: 1; transform: none; }
+        97%, 100% { opacity: 0; transform: none; }
+      }
+      @keyframes egg-top {
+        0%, 36% { transform: none; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+        54%, 100% { transform: translateY(-19px) rotate(9deg); }
+      }
+      @keyframes egg-sprout {
+        0%, 38% { transform: scale(0); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+        52% { transform: scale(1.09); animation-timing-function: ease-in-out; }
+        60%, 100% { transform: scale(1); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #loader span, #loader svg { animation: none !important; }
+      }
+    </style>
+    <script>
+      // Roughly how tall the controls will be on a phone, so the loading egg doesn't move when they arrive.
+      const tall = { '/': '281px', '/visit': '256px', '/new': '344px', '/try': '234px' }[location.pathname]
+      if (tall) document.documentElement.style.setProperty('--guess', tall)
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="loader" aria-hidden="true">
+      <div>
+        <span>
+          <svg class="sprout" viewBox="0 0 40 52">
+            <path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M20 34c0-7 .6-12 0-18" />
+            <path fill="currentColor" d="M20 20C13 21 8.5 17 8 10c7-.6 12 3 12 10ZM20 17.5c-.3-6.5 4-10.5 11-10.5.2 6.8-4 10.8-11 10.5Z" />
+          </svg>
+          <svg class="top" viewBox="0 0 40 52">
+            <clipPath id="egg-top"><path d="M0 0h40v27l-5-5-5 5-5-5-5 5-5-5-5 5-5-5-5 5Z" /></clipPath>
+            <path clip-path="url(#egg-top)" fill="#f6b91a" d="M20 2c9.5 0 17 16.5 17 29a17 19 0 0 1-34 0C3 18.5 10.5 2 20 2Z" />
+          </svg>
+          <svg viewBox="0 0 40 52">
+            <clipPath id="egg-bottom"><path d="M0 52h40V26l-5-5-5 5-5-5-5 5-5-5-5 5-5-5-5 5Z" /></clipPath>
+            <clipPath id="egg-whole"><path d="M20 2c9.5 0 17 16.5 17 29a17 19 0 0 1-34 0C3 18.5 10.5 2 20 2Z" /></clipPath>
+            <g clip-path="url(#egg-bottom)">
+              <g clip-path="url(#egg-whole)">
+                <path fill="#f6b91a" d="M0 0h40v52H0z" />
+                <path fill="#fffaf0" d="M0 33.5h40v6.5H0z" />
+              </g>
+            </g>
+          </svg>
+        </span>
+      </div>
+    </div>
+    <noscript><style>#loader { display: none; }</style>%SITE% is a 3D garden that runs in your browser, so it needs JavaScript. Turn it on and reload the page.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

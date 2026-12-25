@@ -1,0 +1,447 @@
+import { DEFAULT_LOOK, LIMITS, readMine, writeMine } from '../shared/garden.ts'
+import type { Egg, EggStyle, GardenView, Look } from '../shared/garden.ts'
+import { cleanText, isHoliday, opensAt, parseLook, parseSpot, parseStyle, textProblem, tidyCode } from '../shared/rules.ts'
+import { mayVisit, openWithCodes, ownerCodes } from './codes.ts'
+import { findGarden } from './gardens.ts'
+import type { GardenRow } from './gardens.ts'
+import { countOwn, refund, sweepLimits, take, takeOwn } from './limits.ts'
+import { gardenPage } from './page.ts'
+import { prepareSchema } from './schema.ts'
+import { gardenId, randomId, randomKey, sameHash, sha256 } from './secrets.ts'
+
+export type Env = { DB: D1Database; ASSETS: Fetcher }
+
+type EggRow = { id: string; sender: string; message: string; style: string; x: number; y: number; z: number; found: number }
+
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+const MAX_BODY = 8 * 1024
+
+/** An error whose message is meant for the person using the site. */
+class Problem extends Error {
+  readonly status: number
+  readonly code: string | undefined
+  constructor(status: number, message: string, code?: string) {
+    super(message)
+    this.status = status
+    this.code = code
+  }
+}
+
+const problems = {
+  noGarden: () => new Problem(404, 'We can’t find that garden. Check the link, or it may have been cleared away.', 'not_found'),
+  noEgg: () => new Problem(404, 'That egg isn’t in the garden any more.', 'not_found'),
+  notOwner: () => new Problem(403, 'Only the garden’s owner can do that.', 'not_owner'),
+  locked: () => new Problem(403, 'This garden opens with codes. Ask its owner for them.', 'locked'),
+  notOpen: () => new Problem(403, 'The hunt hasn’t started yet.', 'not_open'),
+  started: () => new Problem(409, 'The hunt has started, so no more eggs can be hidden.', 'open'),
+  closed: () => new Problem(409, 'This garden isn’t taking any more eggs.', 'closed'),
+  full: () => new Problem(409, 'This garden is full. Every hiding place is taken.', 'full'),
+  enough: () => new Problem(409, `You’ve hidden all ${LIMITS.each} of your eggs in this garden. Leave some room for the others.`, 'enough'),
+  taken: () => new Problem(409, 'Someone already hid an egg right there. Try another spot.', 'taken'),
+}
+
+function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return Response.json(body, {
+    status,
+    headers: {
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      ...headers,
+    },
+  })
+}
+
+async function readBody(request: Request): Promise<Record<string, unknown>> {
+  const type = (request.headers.get('Content-Type') ?? '').split(';')[0]!.trim().toLowerCase()
+  if (type !== 'application/json') throw new Problem(415, 'Send this as JSON.', 'bad_request')
+
+  const chunks: Uint8Array[] = []
+  let size = 0
+  if (request.body) {
+    // Counted as it arrives, because Content-Length can be missing or wrong.
+    for await (const chunk of request.body as ReadableStream<Uint8Array>) {
+      size += chunk.byteLength
+      if (size > MAX_BODY) throw new Problem(413, 'That’s too much to send at once.', 'too_big')
+      chunks.push(chunk)
+    }
+  }
+  let body: unknown
+  try {
+    body = JSON.parse(await new Blob(chunks).text())
+  } catch {
+    body = null
+  }
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    throw new Problem(400, 'Something went wrong sending that. Please try again.', 'bad_request')
+  }
+  return body as Record<string, unknown>
+}
+
+/** Cleans a piece of typed text and refuses it if it's empty or unkind. */
+function readText(value: unknown, max: number, missing: string, keepLines = false): string {
+  const text = cleanText(value, max, keepLines)
+  if (!text) throw new Problem(400, missing, 'bad_text')
+  const problem = textProblem(text)
+  if (problem) throw new Problem(400, problem, 'bad_text')
+  return text
+}
+
+async function requireGarden(env: Env, id: string): Promise<GardenRow> {
+  const garden = await findGarden(env, id)
+  if (!garden) throw problems.noGarden()
+  return garden
+}
+
+/**
+ * The owner's key comes from the page, or from a cookie that backs it up. Safari clears what a page
+ * saves after a week without a visit, but keeps cookies set by the server. A key sent by the page wins.
+ */
+function sentKey(request: Request, id: string): { key: string; from: 'page' | 'cookie' } | undefined {
+  const header = request.headers.get('Authorization')
+  if (header !== null) {
+    const key = /^Bearer ([\w-]{1,128})$/i.exec(header)?.[1]
+    return key ? { key, from: 'page' } : undefined
+  }
+  const key = new RegExp(`(?:^|;\\s*)garden_${id}=([\\w-]{1,128})(?:;|$)`).exec(request.headers.get('Cookie') ?? '')?.[1]
+  return key ? { key, from: 'cookie' } : undefined
+}
+
+/** Lasts until the garden itself is cleared away. An empty key removes the cookie. */
+function keyCookie(id: string, key: string, opens: number): string {
+  const seconds = key ? Math.max(0, Math.ceil((opens + LIMITS.keepDays * DAY - Date.now()) / 1000)) : 0
+  return `garden_${id}=${key}; Path=/api/gardens/${id}; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`
+}
+
+/** Tells the garden's page, which never sees the key, that this browser may be the owner's. */
+const ownerHint = (id: string, on: boolean, opens: number) =>
+  keyCookie(id, on ? '1' : '', opens).replace(`Path=/api/gardens/${id}`, `Path=/g/${id}`)
+
+function setCookies(response: Response, id: string, key: string, opens: number): Response {
+  response.headers.append('Set-Cookie', keyCookie(id, key, opens))
+  response.headers.append('Set-Cookie', ownerHint(id, key !== '', opens))
+  return response
+}
+
+/** Lets the front page say "Go to my garden" even after the browser has cleared what the page saved. */
+function remember(response: Response, request: Request, garden: { id: string; name: string }, keep = true): Response {
+  const list = readMine(request.headers.get('Cookie') ?? '')
+  const known = list.some((g) => g.id === garden.id)
+  if (known === keep) return response
+  response.headers.append('Set-Cookie', writeMine(keep ? [garden, ...list] : list.filter((g) => g.id !== garden.id)))
+  return response
+}
+
+async function ownsGarden(request: Request, garden: GardenRow): Promise<boolean> {
+  const sent = sentKey(request, garden.id)
+  return sent !== undefined && sameHash(await sha256(sent.key), garden.key_hash)
+}
+
+async function requireOwner(request: Request, env: Env, id: string): Promise<GardenRow> {
+  const garden = await requireGarden(env, id)
+  if (!(await ownsGarden(request, garden))) throw problems.notOwner()
+  return garden
+}
+
+/** The owner, once the hunt is on. Checked before any egg is looked up, so an early call learns nothing about eggs. */
+async function requireHunt(request: Request, env: Env, id: string): Promise<void> {
+  const garden = await requireOwner(request, env, id)
+  if (Date.now() < garden.opens_at) throw problems.notOpen()
+}
+
+/**
+ * Friends have no account, so a cookie that only this garden sees tells how many eggs a browser has hidden. Clearing it
+ * starts a new count, which is why each connection and the garden itself have limits too.
+ */
+function friendOf(request: Request, id: string): string | undefined {
+  return new RegExp(`(?:^|;\\s*)friend_${id}=([\\w-]{43})(?:;|$)`).exec(request.headers.get('Cookie') ?? '')?.[1]
+}
+const friendBucket = (id: string, friend: string) => sha256(`friend|${id}|${friend}`)
+export async function eggsFrom(request: Request, env: Env, id: string): Promise<number> {
+  const friend = friendOf(request, id)
+  return friend ? countOwn(env, await friendBucket(id, friend)) : 0
+}
+
+export async function countEggs(env: Env, gardenId: string): Promise<number> {
+  return (await env.DB.prepare('SELECT COUNT(*) AS n FROM eggs WHERE garden_id = ?').bind(gardenId).first<number>('n')) ?? 0
+}
+
+async function createGarden(request: Request, env: Env): Promise<Response> {
+  const body = await readBody(request)
+  const name = readText(body.name, LIMITS.name, 'Add your name so friends know whose garden it is.')
+  const look = parseLook(body.look)
+  if (!look) throw new Problem(400, 'Choose how your garden looks first.', 'bad_request')
+  if (!isHoliday(body.holiday)) throw new Problem(400, 'Choose which Easter the hunt is for.', 'bad_request')
+  let opens: number
+  try {
+    opens = opensAt(body.holiday, body.tz as string)
+  } catch {
+    throw new Problem(400, 'We couldn’t tell your time zone. Check your device’s date and time settings.', 'bad_time_zone')
+  }
+  const now = Date.now()
+  if (opens <= now) throw new Problem(400, 'That day has already come. Choose a later one.', 'past')
+
+  const taken = await take(request, env, now, [{ name: 'garden', limit: 20, window: DAY }])
+  if (!taken) throw new Problem(429, 'That’s a lot of gardens for one day. Come back tomorrow to plant another.', 'slow_down')
+
+  const key = randomKey()
+  const keyHash = await sha256(key)
+  // Two ids can match, though very rarely. Then it simply tries again.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const row = await env.DB.prepare(
+      `INSERT INTO gardens (id, name, look, holiday, opens_at, closed, key_hash, created_at)
+       VALUES (?, ?, ?, ?, ?, 0, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING id`,
+    )
+      .bind(gardenId(name), name, JSON.stringify(look), body.holiday, opens, keyHash, now)
+      .first<{ id: string }>()
+    if (row) return remember(setCookies(json({ id: row.id, key }, 201), row.id, key, opens), request, { id: row.id, name })
+  }
+  throw new Error('No free garden id')
+}
+
+/** What anyone with the link may know. */
+export function publicView(garden: GardenRow, count: number): GardenView {
+  return {
+    id: garden.id,
+    name: garden.name,
+    // Gardens planted before an option existed get its default.
+    look: { ...DEFAULT_LOOK, ...(JSON.parse(garden.look) as Partial<Look>) },
+    holiday: garden.holiday,
+    opensAt: garden.opens_at,
+    open: Date.now() >= garden.opens_at,
+    closed: garden.closed === 1,
+    locked: garden.locked === 1,
+    count,
+    isOwner: false,
+  }
+}
+
+async function viewGarden(request: Request, env: Env, id: string): Promise<Response> {
+  const garden = await requireGarden(env, id)
+  const isOwner = await ownsGarden(request, garden)
+  if (!isOwner && !mayVisit(request, garden)) throw problems.locked()
+  const view = { ...publicView(garden, 0), isOwner }
+  // The only place eggs leave the database. Everyone else gets a number.
+  if (isOwner && view.open) {
+    const { results } = await env.DB.prepare(
+      'SELECT id, sender, message, style, x, y, z, found FROM eggs WHERE garden_id = ? ORDER BY created_at, id',
+    )
+      .bind(id)
+      .all<EggRow>()
+    view.eggs = results.map(
+      (egg): Egg => ({
+        id: egg.id,
+        from: egg.sender,
+        message: egg.message,
+        style: JSON.parse(egg.style) as EggStyle,
+        spot: { x: egg.x, y: egg.y, z: egg.z },
+        found: egg.found === 1,
+      }),
+    )
+    view.count = view.eggs.length
+  } else {
+    view.count = await countEggs(env, id)
+    if (!isOwner) view.mine = await eggsFrom(request, env, id)
+  }
+  const sent = isOwner ? sentKey(request, id) : undefined
+  // The page lost its copy of the key, so hand it back to the browser that proved it owns the garden.
+  if (sent?.from === 'cookie') view.key = sent.key
+  if (!sent) return json(view)
+  const response = json(view)
+  return remember(sent.from === 'page' ? setCookies(response, id, sent.key, garden.opens_at) : response, request, garden)
+}
+
+/** Throws if the garden can't take an egg from anyone at the moment. */
+async function requireRoom(request: Request, env: Env, id: string): Promise<GardenRow> {
+  const garden = await requireGarden(env, id)
+  if (!mayVisit(request, garden) && !(await ownsGarden(request, garden))) throw problems.locked()
+  if (Date.now() >= garden.opens_at) throw problems.started()
+  if (garden.closed) throw problems.closed()
+  if ((await countEggs(env, id)) >= LIMITS.eggs) throw problems.full()
+  return garden
+}
+
+async function hideEgg(request: Request, env: Env, id: string): Promise<Response> {
+  const body = await readBody(request)
+  const garden = await requireRoom(request, env, id)
+  const from = readText(body.from, LIMITS.from, 'Add your name so they know who the egg is from.')
+  const message = readText(body.message, LIMITS.message, 'Write a little note to go inside the egg.', true)
+  const style = parseStyle(body.style)
+  if (!style) throw new Problem(400, 'Paint your egg first.', 'bad_request')
+  const spot = parseSpot(body.spot)
+  if (!spot) throw new Problem(400, 'That spot is outside the garden. Try somewhere closer in.', 'bad_spot')
+
+  const now = Date.now()
+  // "Already an egg there" gives a little away, so guesses are limited as well as eggs.
+  const tries = await take(request, env, now, [{ name: 'try', scope: id, limit: 45, window: HOUR }])
+  const eggs = tries && (await take(request, env, now, [
+    { name: 'egg', limit: 30, window: HOUR },
+    // A whole family or classroom can share one connection.
+    { name: 'egg-here', scope: id, limit: 20, window: DAY },
+  ]))
+  if (!eggs) throw new Problem(429, 'That’s plenty of eggs for now. Give it an hour, then hide some more.', 'slow_down')
+
+  const friend = friendOf(request, id) ?? randomKey()
+  const own = await takeOwn(env, await friendBucket(id, friend), LIMITS.each, garden.opens_at)
+  if (!own) {
+    await refund(env, eggs)
+    throw problems.enough()
+  }
+
+  // One statement decides everything, so two people hiding at once can't both take the last place or the same spot.
+  const row = await env.DB.prepare(
+    `INSERT INTO eggs (id, garden_id, sender, message, style, x, y, z, found, created_at)
+     SELECT ?1, g.id, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9 FROM gardens g
+     WHERE g.id = ?2 AND g.closed = 0 AND g.opens_at > ?9
+       AND (SELECT COUNT(*) FROM eggs WHERE garden_id = g.id) < ?10
+       AND NOT EXISTS (
+         SELECT 1 FROM eggs e WHERE e.garden_id = g.id
+         AND (e.x - ?6) * (e.x - ?6) + (e.y - ?7) * (e.y - ?7) + (e.z - ?8) * (e.z - ?8) < ?11
+       )
+     RETURNING id`,
+  )
+    .bind(randomId(12), id, from, message, JSON.stringify(style), spot.x, spot.y, spot.z, now, LIMITS.eggs, LIMITS.minGap ** 2)
+    .first()
+  if (!row) {
+    await refund(env, [...eggs, ...own])
+    await requireRoom(request, env, id)
+    throw problems.taken()
+  }
+  const response = json({ ok: true, count: await countEggs(env, id) }, 201)
+  const seconds = Math.max(0, Math.ceil((garden.opens_at - now) / 1000))
+  for (const path of [`/api/gardens/${id}`, `/g/${id}`]) {
+    response.headers.append('Set-Cookie', `friend_${id}=${friend}; Path=${path}; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`)
+  }
+  return response
+}
+
+async function changeEgg(request: Request, env: Env, id: string, eggId: string, sql: string): Promise<Response> {
+  await requireHunt(request, env, id)
+  if (!(await env.DB.prepare(sql).bind(id, eggId).first())) throw problems.noEgg()
+  return json({ ok: true })
+}
+
+const findEgg = 'UPDATE eggs SET found = 1 WHERE garden_id = ? AND id = ? RETURNING id'
+const removeEgg = 'DELETE FROM eggs WHERE garden_id = ? AND id = ? RETURNING id'
+
+/** Changes only what is sent. The eggs are kept somewhere else and nothing here touches them. */
+async function changeGarden(request: Request, env: Env, id: string): Promise<Response> {
+  await requireOwner(request, env, id)
+  const body = await readBody(request)
+  const changes: D1PreparedStatement[] = []
+  if ('closed' in body) {
+    if (typeof body.closed !== 'boolean') throw new Problem(400, 'Say whether the garden is closed or not.', 'bad_request')
+    changes.push(env.DB.prepare('UPDATE gardens SET closed = ? WHERE id = ?').bind(body.closed ? 1 : 0, id))
+  }
+  if ('look' in body) {
+    const look = parseLook(body.look)
+    if (!look) throw new Problem(400, 'Choose how your garden looks first.', 'bad_request')
+    changes.push(env.DB.prepare('UPDATE gardens SET look = ? WHERE id = ?').bind(JSON.stringify(look), id))
+  }
+  if ('locked' in body) {
+    if (typeof body.locked !== 'boolean') throw new Problem(400, 'Say whether visitors need the codes or not.', 'bad_request')
+    // A garden can't be locked before it has codes to open it with.
+    await ownerCodes(env, id, sentKey(request, id)!.key)
+    changes.push(env.DB.prepare('UPDATE codes SET locked = ? WHERE garden_id = ?').bind(body.locked ? 1 : 0, id))
+  }
+  if (!changes.length) throw new Problem(400, 'There was nothing to change.', 'bad_request')
+  await env.DB.batch(changes)
+  return json({ ok: true })
+}
+
+async function showCodes(request: Request, env: Env, id: string, fresh: boolean): Promise<Response> {
+  await requireOwner(request, env, id)
+  return json(await ownerCodes(env, id, sentKey(request, id)!.key, fresh))
+}
+
+async function visitWithCodes(request: Request, env: Env): Promise<Response> {
+  const body = await readBody(request)
+  const tries = await take(request, env, Date.now(), [{ name: 'codes', limit: 20, window: HOUR }])
+  if (!tries) throw new Problem(429, 'That’s a lot of tries. Give it an hour, or ask for the garden’s link.', 'slow_down')
+  const opened = await openWithCodes(env, tidyCode(body.tree), tidyCode(body.access))
+  if (!opened) throw new Problem(404, 'Those codes don’t open a garden. Check both with whoever gave you them.', 'bad_codes')
+  await refund(env, tries)
+  const response = json({ id: opened.id })
+  const seconds = Math.max(0, Math.ceil((opened.opens_at + LIMITS.keepDays * DAY - Date.now()) / 1000))
+  for (const path of [`/api/gardens/${opened.id}`, `/g/${opened.id}`]) {
+    response.headers.append('Set-Cookie', `visit_${opened.id}=${opened.pass}; Path=${path}; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`)
+  }
+  return response
+}
+
+async function deleteGarden(request: Request, env: Env, id: string): Promise<Response> {
+  const garden = await requireOwner(request, env, id)
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM eggs WHERE garden_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM codes WHERE garden_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM gardens WHERE id = ?').bind(id),
+  ])
+  return remember(setCookies(json({ ok: true }), id, '', garden.opens_at), request, garden, false)
+}
+
+type Handler = (request: Request, env: Env, id: string, eggId: string) => Promise<Response>
+const ROUTES: { path: RegExp; methods: Record<string, Handler> }[] = [
+  { path: /^\/api\/gardens$/, methods: { POST: createGarden } },
+  { path: /^\/api\/visit$/, methods: { POST: visitWithCodes } },
+  {
+    path: /^\/api\/gardens\/([a-z0-9-]+)\/codes$/,
+    methods: { GET: (request, env, id) => showCodes(request, env, id, false), POST: (request, env, id) => showCodes(request, env, id, true) },
+  },
+  { path: /^\/api\/gardens\/([a-z0-9-]+)$/, methods: { GET: viewGarden, PATCH: changeGarden, DELETE: deleteGarden } },
+  { path: /^\/api\/gardens\/([a-z0-9-]+)\/eggs$/, methods: { POST: hideEgg } },
+  {
+    path: /^\/api\/gardens\/([a-z0-9-]+)\/eggs\/([a-z0-9]+)$/,
+    methods: { DELETE: (request, env, id, eggId) => changeEgg(request, env, id, eggId, removeEgg) },
+  },
+  {
+    path: /^\/api\/gardens\/([a-z0-9-]+)\/eggs\/([a-z0-9]+)\/found$/,
+    methods: { POST: (request, env, id, eggId) => changeEgg(request, env, id, eggId, findEgg) },
+  },
+]
+
+async function api(request: Request, env: Env, path: string): Promise<Response> {
+  try {
+    for (const route of ROUTES) {
+      const match = route.path.exec(path)
+      if (!match) continue
+      const handler = Object.hasOwn(route.methods, request.method) ? route.methods[request.method] : undefined
+      if (!handler) {
+        return json({ error: 'That isn’t something you can do here.', code: 'bad_method' }, 405, {
+          Allow: Object.keys(route.methods).join(', '),
+        })
+      }
+      await prepareSchema(env.DB)
+      return await handler(request, env, match[1] ?? '', match[2] ?? '')
+    }
+    return json({ error: 'There’s nothing here.', code: 'not_found' }, 404)
+  } catch (error) {
+    if (error instanceof Problem) return json({ error: error.message, code: error.code }, error.status)
+    console.error(error)
+    return json({ error: 'Something went wrong on our side. Please try again in a moment.', code: 'server' }, 500)
+  }
+}
+
+/** Clears away gardens whose hunt opened more than LIMITS.keepDays ago, with their eggs. */
+async function sweep(env: Env, now: number): Promise<void> {
+  await prepareSchema(env.DB)
+  const cutoff = now - LIMITS.keepDays * DAY
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM eggs WHERE garden_id IN (SELECT id FROM gardens WHERE opens_at < ?)').bind(cutoff),
+    env.DB.prepare('DELETE FROM codes WHERE garden_id IN (SELECT id FROM gardens WHERE opens_at < ?)').bind(cutoff),
+    env.DB.prepare('DELETE FROM gardens WHERE opens_at < ?').bind(cutoff),
+  ])
+  await sweepLimits(env, now)
+}
+
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url)
+    if (pathname === '/api' || pathname.startsWith('/api/')) return api(request, env, pathname)
+    if (pathname.startsWith('/g/') && (request.method === 'GET' || request.method === 'HEAD')) return gardenPage(request, env)
+    return env.ASSETS.fetch(request)
+  },
+  async scheduled(_controller, env) {
+    await sweep(env, Date.now())
+  },
+} satisfies ExportedHandler<Env>
