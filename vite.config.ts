@@ -15,14 +15,15 @@ const newYearPages: Plugin = {
   },
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     preact(),
     { name: 'site-name', transformIndexHtml: (html) => html.replaceAll('%SITE%', SITE).replaceAll('%HEADLINE%', COMMON.en.headline) },
     newYearPages,
     midnightButton(),
   ],
-  build: { rolldownOptions: { input: ['index.html', 'newyear.html'] } },
+  // Built one after the other: together they would share chunks, and the garden would load code that only the town needs.
+  build: mode === 'newyear' ? { rolldownOptions: { input: 'newyear.html' }, emptyOutDir: false } : {},
   // `npm run dev:api` runs the Worker and its local database; the dev site forwards /api to it.
   server: { proxy: { '/api': `http://127.0.0.1:${process.env.API_PORT ?? 8788}` } },
-})
+}))
