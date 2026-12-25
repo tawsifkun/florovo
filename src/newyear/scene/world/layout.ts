@@ -1,5 +1,5 @@
 import { rng, SOIL_R } from '../../../scene/util'
-import { clamp, dist, noise, smooth } from '../../../scene/world/kit'
+import { clamp, dist, mix, noise, smooth } from '../../../scene/world/kit'
 import type { TownLook } from '../../../../shared/newyear'
 
 /** Where everything stands. The bowl's soil is a disc of radius 3 round the origin, y is up, the camera looks from +z and a little from +x. */
@@ -8,29 +8,31 @@ export type Extra = TownLook['extra']
 export const TOWER = { x: -0.3, z: -1.25, r: 0.46 }
 /** Eight plots. `size` scales a house, `look` lets a style vary them. They face the open middle. */
 export const HOUSES = [
-  { x: -1.55, z: -1.3, r: 0.44, yaw: 0.55, size: 1 },
-  { x: 0.8, z: -1.55, r: 0.46, yaw: -0.18, size: 1.08 },
-  { x: 1.75, z: -0.85, r: 0.44, yaw: -0.8, size: 0.96 },
-  { x: -2.1, z: -0.25, r: 0.4, yaw: 1.0, size: 0.9 },
-  { x: -1.15, z: -0.45, r: 0.36, yaw: 0.6, size: 0.8 },
-  { x: 0.75, z: -0.55, r: 0.36, yaw: -0.4, size: 0.82 },
-  { x: 2.12, z: 0.25, r: 0.36, yaw: -1.15, size: 0.8 },
-  { x: -0.1, z: -2.25, r: 0.36, yaw: 0.05, size: 0.86 },
+  { x: -1.42, z: -1.36, r: 0.44, yaw: 0.5, size: 1.08 },
+  { x: 0.66, z: -1.6, r: 0.46, yaw: -0.06, size: 1.16 },
+  { x: 1.75, z: -0.85, r: 0.44, yaw: -0.6, size: 1.04 },
+  { x: -2.06, z: -0.22, r: 0.4, yaw: 0.9, size: 0.97 },
+  { x: -1.15, z: -0.45, r: 0.36, yaw: 0.52, size: 0.86 },
+  { x: 0.75, z: -0.55, r: 0.36, yaw: -0.2, size: 0.87 },
+  { x: 2.06, z: 0.36, r: 0.36, yaw: -0.85, size: 0.86 },
+  { x: -0.12, z: -2.13, r: 0.36, yaw: 0.05, size: 0.92 },
 ] as const
 export const TREES = [
-  { x: -2.3, z: 0.72, r: 0.26, size: 0.95 },
-  { x: 1.6, z: -1.85, r: 0.3, size: 1.25 },
-  { x: -1.0, z: -2.1, r: 0.3, size: 1.2 },
-  { x: 2.45, z: -0.42, r: 0.24, size: 0.9 },
-  { x: -2.35, z: -1.0, r: 0.26, size: 1.0 },
-  { x: 2.35, z: 0.95, r: 0.22, size: 0.72 },
+  { x: -2.12, z: 0.66, r: 0.26, size: 0.95 },
+  { x: 1.42, z: -1.66, r: 0.3, size: 1.25 },
+  { x: -0.95, z: -1.98, r: 0.3, size: 1.2 },
+  { x: 2.24, z: -0.3, r: 0.24, size: 0.9 },
+  { x: -2.02, z: -0.92, r: 0.26, size: 1.0 },
+  { x: 2.05, z: 0.98, r: 0.22, size: 0.72 },
 ] as const
 /** Front right, like the garden's. */
 export const VISITOR = { x: 1.5, z: 1.45, r: 0.46 }
-/** The one special thing, front left of the middle. The train is the exception: it runs round TRACK. */
+/** The one special thing, front left of the middle, on a level terrace. The train is the exception: it runs round TRACK. */
 export const EXTRA = { x: -0.95, z: 0.95, r: 0.86 }
+/** Everything else stays inside its inner edge. */
 export const TRACK = { r: 2.68, wide: 0.12 }
-export const SIGN = { x: -1.5, z: 2.14, yaw: -0.02, w: 0.55 }
+/** In front of the extra but low enough not to hide it, and clear of the track. */
+export const SIGN = { x: -0.55, z: 2.195, yaw: 0.14, w: 0.47 }
 export const LAMPS = [{ x: 0.98, z: 0.42 }, { x: -0.02, z: 0.02 }, { x: 0.12, z: 1.62 }, { x: 1.18, z: 2.12 }] as const
 /** The cleared path, from the front edge up to the tower's door. */
 export const PATH: [number, number][] = [[0.62, 2.82], [0.5, 2.1], [0.62, 1.4], [0.42, 0.75], [0.22, 0.1], [-0.12, -0.6]]
@@ -45,15 +47,32 @@ export function fromPath(x: number, z: number) {
   return best
 }
 
+const WALLS = [{ ...TOWER, yaw: 0.2 }, ...HOUSES]
+/** Snow the wind has piled against the walls, more in some places than others. The side with the door stays clear. */
+function banked(x: number, z: number) {
+  let y = 0
+  for (const h of WALLS) {
+    const dx = x - h.x, dz = z - h.z, d = dist(dx, dz)
+    if (d > h.r + 0.34) continue
+    const front = (dx * Math.sin(h.yaw) + dz * Math.cos(h.yaw)) / (d || 1)
+    y = Math.max(y, smooth(h.r + 0.34, h.r - 0.12, d) * (0.05 + 0.1 * noise(x * 1.7 + 2, z * 1.7 + 8)) * (1 - smooth(0.35, 0.85, front)))
+  }
+  return y
+}
+
 /** Height of the snow. A hill rises towards the back, so the houses stand above one another and the tower above them all. */
 export function snowAt(x: number, z: number) {
   const r = Math.min(1, dist(x, z) / SOIL_R)
   const edge = 1 - r ** 4
   const hill = 0.62 * Math.exp(-((x + 0.25) ** 2 + (z + 1.2) ** 2) / 2.6)
-  const drift = 0.1 * (noise(x * 0.9 + 7, z * 0.9 + 3) - 0.35)
-  const y = edge * (0.2 + hill + drift)
-  // The path is trodden in, the rink is level.
-  return y - 0.045 * smooth(0.24, 0.1, fromPath(x, z)) * edge
+  const drift = 0.13 * (noise(x * 0.9 + 7, z * 0.9 + 3) - 0.35) + 0.045 * (noise(x * 2.3 + 1, z * 2.3 + 5) - 0.5)
+  // Ripples the wind has left, all running one way.
+  const ripple = 0.03 * (noise(x * 2.4 - z * 1.3 + 3, z * 4.4 + x * 1.7) - 0.5)
+  const y = 0.03 + edge * (0.17 + hill + drift + ripple + banked(x, z))
+  // Trodden in, with a soft bank on either side where the snow was thrown.
+  const p = fromPath(x, z), path = 0.02 * Math.exp(-(((p - 0.27) / 0.08) ** 2)) - 0.05 * smooth(0.24, 0.1, p)
+  // A level terrace for the extra, whichever it is and even without one, so nothing else depends on it.
+  return mix(0.3, y + path * edge, smooth(EXTRA.r, EXTRA.r * 1.45, dist(x - EXTRA.x, z - EXTRA.z)))
 }
 
 type Disc = { x: number; z: number; r: number }
@@ -63,7 +82,14 @@ export function insideSolid(x: number, z: number, pad: number, extra: Extra, sig
   if (always.some((s) => dist(x - s.x, z - s.z) < s.r + pad)) return true
   if (extra === 'train' && Math.abs(dist(x, z) - TRACK.r) < TRACK.wide + pad) return true
   if (extra !== 'none' && extra !== 'train' && dist(x - EXTRA.x, z - EXTRA.z) < EXTRA.r + pad) return true
-  return sign && Math.abs(x - SIGN.x) < SIGN.w + pad && Math.abs(z - SIGN.z) < 0.12 + pad
+  if (!sign) return false
+  const [side, front] = fromSign(x, z)
+  return Math.abs(side) < SIGN.w + pad && Math.abs(front) < 0.12 + pad
+}
+/** How far along the sign's board and how far in front of it a point is. */
+export function fromSign(x: number, z: number): [side: number, front: number] {
+  const dx = x - SIGN.x, dz = z - SIGN.z, s = Math.sin(SIGN.yaw), c = Math.cos(SIGN.yaw)
+  return [dx * c - dz * s, dx * s + dz * c]
 }
 
 export type Place = { x: number; y: number; z: number; /** Turn about y, and a small lean. */ yaw: number; lean: number }
@@ -80,7 +106,8 @@ export function freePlaces(n: number, extra: Extra, sign: boolean): Place[] {
     const yaw = rand() * Math.PI * 2, lean = (rand() - 0.5) * 0.36, back = rand()
     if (insideSolid(x, z, 0.09, extra, sign) || fromPath(x, z) < 0.17) continue
     // Nothing tall in front of the sign.
-    if (sign && z > SIGN.z && z < SIGN.z + 0.7 && Math.abs(x - SIGN.x - 0.2) < SIGN.w + 0.2) continue
+    const [side, front] = fromSign(x, z)
+    if (sign && front > 0 && front < 0.7 && Math.abs(side - 0.1) < SIGN.w + 0.12) continue
     if (tried.some((p) => dist(p.x - x, p.z - z) < gap)) continue
     tried.push({ x, y: snowAt(x, z), z, yaw, lean, back: back * 1.2 - z })
   }

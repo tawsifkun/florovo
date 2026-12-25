@@ -6,12 +6,16 @@ import { ground, SIGN } from './layout'
 
 const W = 512, H = 224, FONT = '"Young Serif", "Noto Serif", Georgia, serif'
 
-/** The little wooden sign. Returns a function that writes another name on it. */
-export function buildSign(kit: Kit) {
-  const g = ground(SIGN.x, SIGN.z), w = SIGN.w, h = 0.5
+type Words = ReturnType<typeof t.sign>
+/** `y` is the ground it stands on, `w` half its width. `trim` paints what sits beside the small word, whose half width and baseline it is given. */
+export type SignPlan = { x: number; y: number; z: number; yaw: number; w: number; h: number; say: (name: string) => Words; trim: (x: CanvasRenderingContext2D, half: number, at: number) => void }
+
+/** The little wooden sign, the garden's own unless told otherwise. Returns a function that writes another name on it. */
+export function buildSign(kit: Kit, plan: SignPlan = { ...SIGN, y: ground(SIGN.x, SIGN.z), h: 0.5, say: (name) => t.sign(name), trim: sprigs }) {
+  const { w, h } = plan
   const root = new THREE.Group()
-  root.position.set(SIGN.x, g + 0.1, SIGN.z)
-  root.rotation.set(-0.17, SIGN.yaw, 0, 'YXZ')
+  root.position.set(plan.x, plan.y + 0.1, plan.z)
+  root.rotation.set(-0.17, plan.yaw, 0, 'YXZ')
   kit.group.add(root)
 
   const lo = hex('#8f6a4c'), hi = hex('#cfa67c')
@@ -23,7 +27,7 @@ export function buildSign(kit: Kit) {
     }
   }
   const stake = (x: number) => tube([[x, -0.16, -0.045], [x, 0.2, -0.045], [x, h + 0.07, -0.045]], (t) => 0.034 - t * 0.004, 4, 7, 0.04)
-  const board = paint(merge([place(slab(outline, 0.055, 0.02), [0, 0, 0]), stake(-0.34), stake(0.34)]), (x, y, z, n, c) => {
+  const board = paint(merge([place(slab(outline, 0.055, 0.02), [0, 0, 0]), stake(0.21 - w), stake(w - 0.21)]), (x, y, z, n, c) => {
     c.copy(lo).lerp(hi, clamp(0.4 + 0.35 * n.y + 0.2 * n.z + 0.7 * (noise(x * 4 + z * 20, y * 46) - 0.5)))
   })
   kit.ghost(board.clone(), kit.blockers, root)
@@ -43,11 +47,11 @@ export function buildSign(kit: Kit) {
   let shown = '', gone = false
   kit.keep({ dispose: () => { gone = true } })
   return (name: string) => {
-    const sign = t.sign(name), text = `${sign.line} ${sign.word}`
+    const sign = plan.say(name), text = `${sign.line} ${sign.word}`
     if (text === shown) return
     shown = text
     const draw = () => {
-      write(pen, sign)
+      write(pen, sign, plan.trim)
       map.needsUpdate = true
     }
     draw()
@@ -56,7 +60,7 @@ export function buildSign(kit: Kit) {
   }
 }
 
-function write(x: CanvasRenderingContext2D, { line, word, wordFirst }: ReturnType<typeof t.sign>) {
+function write(x: CanvasRenderingContext2D, { line, word, wordFirst }: Words, trim: SignPlan['trim']) {
   const rand = rng(17)
   x.fillStyle = '#f8edd6'
   x.fillRect(0, 0, W, H)
@@ -109,8 +113,12 @@ function write(x: CanvasRenderingContext2D, { line, word, wordFirst }: ReturnTyp
     y += box[i]!.down + gap
   })
   label ??= writeWord()
-  // A leafy sprig on either side.
-  const { half, at } = label
+  trim(x, label.half, label.at)
+  x.restore()
+}
+
+/** A leafy sprig on either side. */
+function sprigs(x: CanvasRenderingContext2D, half: number, at: number) {
   x.fillStyle = x.strokeStyle = '#7f9f63'
   x.lineWidth = 4
   x.lineCap = 'round'
@@ -125,5 +133,4 @@ function write(x: CanvasRenderingContext2D, { line, word, wordFirst }: ReturnTyp
       x.fill()
     }
   }
-  x.restore()
 }
