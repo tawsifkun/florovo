@@ -3,32 +3,25 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { type EggStyle, LIMITS, type ReviewPage } from '../../shared/garden'
 import { cleanText } from '../../shared/rules'
 import { api, messageOf } from '../api'
-import { SUPPORT_URL } from '../config'
+import { AMOUNTS, SUPPORT_URL } from '../config'
 import { t } from '../lang'
 import { play } from '../sound'
-import { Field, focusFirstProblem, Paper, Primary, Quiet, refusal, Trouble } from './bits'
+import { Choices, Field, focusFirstProblem, Paper, Primary, Quiet, refusal, Trouble } from './bits'
 import { EggMark, HeartIcon, ReviewIcon } from './icons'
 
-type Sheet = 'note' | 'soon' | 'review' | 'thanks'
+type Sheet = 'note' | 'donate' | 'soon' | 'review' | 'thanks'
 
 let show: (sheet: Sheet) => void = () => {}
 /** Opens the sheet that <SupportSheet /> draws, from anywhere. */
 export const openSupport = (sheet: Sheet = 'note') => show(sheet)
 
-/** Donating is the one that stands out. Until config.ts has an address for it, it says so instead of leading nowhere. */
+/** Donating is the one that stands out. Until config.ts has an address for it, the sheet says so. */
 function SupportButtons() {
   return (
     <div class="row even">
-      {SUPPORT_URL ? (
-        <a class="primary" href={SUPPORT_URL} target="_blank" rel="noreferrer">
-          <HeartIcon />
-          <span>{t.donate}</span>
-        </a>
-      ) : (
-        <Primary icon={<HeartIcon />} onClick={() => openSupport('soon')}>
-          {t.donate}
-        </Primary>
-      )}
+      <Primary icon={<HeartIcon />} onClick={() => openSupport(SUPPORT_URL ? 'donate' : 'soon')}>
+        {t.donate}
+      </Primary>
       <Quiet icon={<ReviewIcon />} onClick={() => openSupport('review')}>
         {t.leaveReview}
       </Quiet>
@@ -56,6 +49,70 @@ export function SupportButton({ corner }: { corner?: boolean }) {
     <Quiet icon={<HeartIcon />} class={`mini ${corner ? 'corner' : 'inline'}`} onClick={() => openSupport()}>
       {t.reviewOrDonate}
     </Quiet>
+  )
+}
+
+const LEAST = AMOUNTS[0]
+
+/** Pick an amount, then pay it at Gumroad's checkout, which opens with that amount filled in. */
+function Donate() {
+  const [pick, setPick] = useState('5')
+  const [custom, setCustom] = useState('')
+  const [checked, setChecked] = useState(false)
+  const form = useRef<HTMLFormElement>(null)
+  const own = pick === 'custom'
+  const amount = Number(own ? custom : pick)
+  const enough = amount >= LEAST
+  const typeIt = () => form.current?.querySelector<HTMLInputElement>('.field input')?.focus()
+  useEffect(() => {
+    if (own) typeIt()
+  }, [own])
+  return (
+    <form
+      ref={form}
+      class="step"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        setChecked(true)
+        // The Enter key, after typing an amount.
+        if (enough) form.current?.querySelector<HTMLAnchorElement>('a.primary')?.click()
+        else typeIt()
+      }}
+    >
+      <p>{t.donateBody}</p>
+      <Choices
+        legend={t.donateTitle}
+        value={pick}
+        options={[...AMOUNTS.map((n) => ({ value: String(n), label: t.dollars(n) })), { value: 'custom', label: t.custom }]}
+        onChange={(value) => {
+          setChecked(false)
+          setPick(value)
+        }}
+      />
+      {own && (
+        <Field
+          label={t.customAmount}
+          number
+          value={custom}
+          max={3}
+          error={checked && !enough ? t.customMissing(LEAST) : ''}
+          onChange={(value) => setCustom(value.replace(/\D/g, ''))}
+          enterKeyHint="done"
+        />
+      )}
+      {enough ? (
+        <a class="primary" href={`${SUPPORT_URL}?wanted=true&price=${amount}`} target="_blank" rel="noreferrer">
+          <HeartIcon />
+          <span>{t.donateAmount(amount)}</span>
+        </a>
+      ) : (
+        <Primary type="submit" icon={<HeartIcon />}>
+          {t.donate}
+        </Primary>
+      )}
+      <p class="hint">{t.donateWhere}</p>
+    </form>
   )
 }
 
@@ -102,7 +159,7 @@ function Rating({ value, onChange, mark }: { value: number; onChange: (value: nu
 
 const EMPTY = { rating: 0, name: '', message: '' }
 
-/** One sheet for the two buttons, the review and its thanks. Drawn once, at the root of the page. */
+/** One sheet for the two buttons, the amounts, the review and its thanks. Drawn once, at the root of the page. */
 export function SupportSheet({ page, mark = eggMark }: { page: ReviewPage; mark?: Mark }) {
   const [open, setOpen] = useState(false)
   const [sheet, setSheet] = useState<Sheet>('note')
@@ -154,11 +211,12 @@ export function SupportSheet({ page, mark = eggMark }: { page: ReviewPage; mark?
     setBusy(false)
   }
 
-  const titles: Record<Sheet, string> = { note: t.support, soon: t.donateSoon, review: t.reviewTitle, thanks: t.reviewSent }
+  const titles: Record<Sheet, string> = { note: t.support, donate: t.donateTitle, soon: t.donateSoon, review: t.reviewTitle, thanks: t.reviewSent }
   return (
     <Paper open={open} onClose={() => setOpen(false)} label={titles[sheet]} class="help">
       <div ref={box} class="step">
         {sheet === 'note' && <SupportButtons />}
+        {sheet === 'donate' && <Donate />}
         {sheet === 'soon' && (
           <>
             <p>{t.donateSoonBody}</p>

@@ -276,12 +276,14 @@ type FieldProps = {
   enterKeyHint?: 'done' | 'next'
   /** A code, not a word: phones shouldn't correct it. */
   code?: boolean
+  /** Whole numbers only, typed on the number keys. */
+  number?: boolean
   optional?: boolean
 }
-export function Field({ label, value, onChange, max, error, hint, lines, code, optional, autoComplete = 'off', enterKeyHint }: FieldProps) {
+export function Field({ label, value, onChange, max, error, hint, lines, code, number, optional, autoComplete = 'off', enterKeyHint }: FieldProps) {
   const id = useId()
   const left = max - value.length
-  const near = left <= Math.max(8, max * 0.2)
+  const near = !number && left <= Math.max(8, max * 0.2)
   const about = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined
   const shared = {
     id,
@@ -293,6 +295,7 @@ export function Field({ label, value, onChange, max, error, hint, lines, code, o
     autoComplete,
     enterKeyHint,
     ...(code && { autoCapitalize: 'characters' as const, autoCorrect: 'off', spellcheck: false, class: 'code' }),
+    ...(number && { inputMode: 'numeric' as const }),
   }
   return (
     <div class="field">
