@@ -21,6 +21,23 @@ Decorate a tiny 3D garden and share its link. Friends paint an egg, write a note
 
 ![Decorating a moonlit garden with a willow, a pond and a blue bowl](docs/screenshots/customize.jpg)
 
+## New Year edition
+
+![Fireworks and a golden 2027 over a tiny snowy town in a blue bowl](public/newyear-og.jpg)
+
+`/newyear` is a second page in the same site. You build a tiny snowy town, and friends send fireworks and lanterns with a wish inside, or bury a time capsule with a prediction. At midnight on New Year's Eve, in the owner's own time zone, everything goes up one by one with its wish underneath. The capsules open on December 31, 2027.
+
+It shares the Worker, the database and the building blocks with the garden, but each page loads only its own code. New towns stop on January 1, 2027, and from then on the page leads to the Easter garden. How it all works is in [docs/NEWYEAR.md](docs/NEWYEAR.md).
+
+To work on it, run these in two terminals and open http://localhost:5184/newyear:
+
+```bash
+npm run newyear:api
+npm run newyear
+```
+
+To see midnight early, press **Preview midnight** on your town's page. The button is only on the local site. `npm run newyear:start` runs the built version at http://localhost:4184/newyear.
+
 ## Built with
 
 [Three.js](https://threejs.org), [Preact](https://preactjs.com), TypeScript and [Vite](https://vite.dev) in the browser. [Cloudflare Workers](https://workers.cloudflare.com) and D1 (SQLite) on the server.
