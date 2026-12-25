@@ -1,4 +1,5 @@
 import { isLang, type Lang } from '../shared/lang.ts'
+import { sitesFor } from '../shared/sites.ts'
 import { COMMON } from '../shared/words.ts'
 import { mayVisit } from './codes.ts'
 import { findGarden } from './gardens.ts'
@@ -55,6 +56,9 @@ export function frontPage(request: Request, env: Env, lang: Lang): Promise<Respo
   return fillPage(new URL(request.url), env, `/${lang}`, { lang, title: COMMON[lang].headline, description: PREVIEWS[lang].home })
 }
 
+/** The garden's front page, and its other pages that anyone may see, once the garden has an address of its own to put in them. */
+export const homePage = (request: Request, env: Env): Promise<Response> => fillPage(new URL(request.url), env, '/', null)
+
 /** The app's page, with its title and preview replaced by `about`, and `data` where the app will look for it. */
 export async function fillPage(
   url: URL, env: Env, path: string, about: About | null, data?: unknown, from = { file: '/', data: 'garden-data' },
@@ -88,6 +92,12 @@ export async function fillPage(
     rewriter.on('body', { element: (element) => void element.append(`<script type="application/json" id="${from.data}">${json}</script>`, { html: true }) })
   }
   setContent('meta[property="og:url"]', url.origin + path)
+  const sites = sitesFor(env.ROOT_DOMAIN, url)
+  if (sites?.here) {
+    rewriter.on('head', { element: (element) => void element.append(`<link rel="canonical" href="${url.origin + path}" />`, { html: true }) })
+    // The town's page leads to the garden, which is at another address then. src/newyear/ui/spring.tsx reads this.
+    if (sites.here === 'newyear') rewriter.on('html', { element: (element) => void element.setAttribute('data-easter', sites.easter) })
+  }
   makeAbsolute('meta[property="og:image"]')
   makeAbsolute('meta[name="twitter:image"]')
 

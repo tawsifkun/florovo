@@ -1,6 +1,7 @@
 import { DEFAULT_LOOK, LIMITS, readMine, REVIEW_PAGES, writeMine } from '../shared/garden.ts'
 import type { Egg, EggStyle, GardenView, Look, ReviewPage } from '../shared/garden.ts'
 import { cleanText, isHoliday, opensAt, parseLook, parseSpot, parseStyle, textProblem, tidyCode } from '../shared/rules.ts'
+import { isFile, movedTo, sitesFor } from '../shared/sites.ts'
 import { mayVisit, openWithCodes, ownerCodes } from './codes.ts'
 import { findGarden } from './gardens.ts'
 import type { GardenRow } from './gardens.ts'
@@ -8,12 +9,17 @@ import { countOwn, refund, sweepLimits, take, takeOwn } from './limits.ts'
 import { sweepTowns, townsApi } from './newyear/api.ts'
 import { townPage } from './newyear/page.ts'
 import type { TownProblem } from './newyear/words.ts'
-import { frontPage, gardenPage } from './page.ts'
+import { frontPage, gardenPage, homePage } from './page.ts'
 import { prepareSchema } from './schema.ts'
 import { gardenId, randomId, randomKey, sameHash, sha256 } from './secrets.ts'
 import { langOf, type ProblemName, PROBLEMS } from './words.ts'
 
-export type Env = { DB: D1Database; ASSETS: Fetcher }
+export type Env = {
+  DB: D1Database
+  ASSETS: Fetcher
+  /** The site's own domain, or empty while it has none. See shared/sites.ts. */
+  ROOT_DOMAIN?: string
+}
 
 type EggRow = { id: string; sender: string; message: string; style: string; x: number; y: number; z: number; found: number }
 
@@ -495,17 +501,34 @@ async function sweep(env: Env, now: number): Promise<void> {
 /** What worker/newyear shares with the garden. */
 export { api, enter, friendBucket, friendOf, json, lifetime, owns, Problem, problems, readBody, readText, remember, sentKey, setCookies, visitorCookie }
 
+/** Not kept by browsers: where the bare domain leads changes with the season. */
+const sendTo = (address: string) =>
+  new Response(null, { status: 302, headers: { Location: address, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' } })
+
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url)
+    const url = new URL(request.url)
+    const { pathname } = url
     if (/^\/api\/(?:towns(?:\/|$)|visit-town$)/.test(pathname)) return townsApi(request, env, pathname)
     if (pathname === '/api' || pathname.startsWith('/api/')) return api(request, env, pathname)
-    if (request.method === 'GET' || request.method === 'HEAD') {
-      if (pathname.startsWith('/g/')) return gardenPage(request, env)
-      if (/^\/newyear(?:\/|$)/.test(pathname)) return townPage(request, env)
-      if (pathname === '/es' || pathname === '/pt') return frontPage(request, env, pathname === '/es' ? 'es' : 'pt')
-    }
-    return env.ASSETS.fetch(request)
+    if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request)
+
+    const sites = sitesFor(env.ROOT_DOMAIN, url)
+    const address = sites && movedTo(sites, url, Date.now())
+    if (address) return sendTo(address)
+    let page: Response
+    if (pathname.startsWith('/g/')) page = await gardenPage(request, env)
+    else if (/^\/newyear(?:\/|$)/.test(pathname)) page = await townPage(request, env)
+    else if (pathname === '/es' || pathname === '/pt') page = await frontPage(request, env, pathname === '/es' ? 'es' : 'pt')
+    else if (sites?.here === 'easter' && !isFile(pathname)) page = await homePage(request, env)
+    else page = await env.ASSETS.fetch(request)
+    // There is no such file, so the garden's page came instead, and this isn't its address.
+    if ((sites?.here === 'newyear' || sites?.here === 'front') && page.headers.get('Content-Type')?.startsWith('text/html') && isFile(pathname)) return sendTo(`${url.origin}/`)
+    if (!sites || sites.here) return page
+    // The site has a domain and this isn't it, so it's workers.dev or a preview. It works, but search engines should list the real one.
+    page = new Response(page.body, page)
+    page.headers.set('X-Robots-Tag', 'noindex')
+    return page
   },
   async scheduled(_controller, env) {
     await sweep(env, Date.now())

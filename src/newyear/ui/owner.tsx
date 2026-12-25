@@ -9,6 +9,7 @@ import { go } from '../../ui/router'
 import { SupportButton, SupportNote } from '../../ui/support'
 import { townApi } from '../api'
 import { w } from '../lang'
+import { townLink } from '../links'
 import { planShow } from '../plan'
 import { needsTap, unlock } from '../sound'
 import { useStage } from '../stage'
@@ -33,7 +34,7 @@ function useTownTools({ view, ownerKey, refresh }: TownProps) {
   const { trouble } = useStage()
   const { id, name, counts, closed, locked, open } = view
   const path = `/newyear/t/${id}`
-  const link = location.origin + path
+  const link = townLink(id)
   const share = useCopy(link)
   const [more, setMore] = useState(false)
   const [story, setStory] = useState(false)
@@ -146,7 +147,7 @@ function useTownTools({ view, ownerKey, refresh }: TownProps) {
 export function Waiting(props: TownProps & { saved: boolean }) {
   const { view, clock, saved } = props
   const { id, name, counts, closed, locked } = view
-  const link = `${location.origin}/newyear/t/${id}`
+  const link = townLink(id)
   const tools = useTownTools(props)
   useStanding(name, sealed, 'sealed')
   const reminder = useReminder({ at: view.opensAt, title: w.remindOwner(name), body: w.remindOwnerBody, link, name: 'midnight' })
@@ -284,7 +285,7 @@ export function After(props: AfterProps) {
   const { scene } = useStage()
   const { id, name, counts } = view
   const gifts = view.gifts ?? []
-  const link = `${location.origin}/newyear/t/${id}`
+  const link = townLink(id)
   const tools = useTownTools(props)
   const wishes = useCopy([w.copyHeading(name), ...gifts.map((gift) => `${gift.message}\n${gift.from}`)].join('\n\n'))
   const reminder = useReminder({ at: view.capsuleAt, title: w.remindCapsules(name), body: w.remindCapsulesBody, link, name: 'capsules' })

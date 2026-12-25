@@ -9,9 +9,8 @@ import { CopyIcon } from '../../ui/icons'
 import { go } from '../../ui/router'
 import { townApi } from '../api'
 import { w } from '../lang'
+import { visitPage } from '../links'
 import { usePlainTown } from '../stage'
-
-const visitPage = () => `${location.host}/newyear/visit`
 
 /** The owner's own page of codes, shown once after building and whenever they come back to it. */
 export function OwnerCodes({ view, ownerKey, privateLink }: { view: TownView; ownerKey: string; privateLink: string }) {
@@ -23,9 +22,9 @@ export function OwnerCodes({ view, ownerKey, privateLink }: { view: TownView; ow
   }
   useEffect(load, [view.id, ownerKey])
 
-  const both = codes ? `${w.townCode}: ${showCode(codes.tree)}\n${t.accessCode}: ${showCode(codes.access)}\n${t.useAt(visitPage())}` : ''
+  const both = codes ? `${w.townCode}: ${showCode(codes.tree)}\n${t.accessCode}: ${showCode(codes.access)}\n${t.useAt(visitPage)}` : ''
   const copy = useCopy(both)
-  const [keepSafe, andThen] = w.saveCodesBody(visitPage())
+  const [keepSafe, andThen] = w.saveCodesBody(visitPage)
   const keep = useCopy(privateLink)
   return (
     <div class="step" key="codes">

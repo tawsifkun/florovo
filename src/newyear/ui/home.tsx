@@ -11,6 +11,7 @@ import { usePlainTown, useStage, useTownLook, useWaiting } from '../stage'
 import { leftAs, myTowns } from '../store'
 import { myMidnight, SmallCountdown, usePassed } from './clock'
 import { HouseIcon, PlayIcon } from './icons'
+import { NEW_GARDEN } from './spring'
 
 /** What stands in the snow of the town on the front page, so it is clear what friends send. */
 const SHOWN: Counts = { firework: 7, lantern: 3, capsule: 1 }
@@ -56,7 +57,7 @@ export function Home({ step }: { step: string }) {
       <p>{over ? w.pitchAfter : town && !deleted ? w.welcome(others.length + 1) : w.pitch}</p>
       {!over && <SmallCountdown until={midnight} />}
       {over ? (
-        <a class="primary" href="/new">
+        <a class="primary" href={NEW_GARDEN}>
           <EggMark style={{ pattern: 'petals', base: 'cream', mark: 'coral' }} size={18} />
           <span>{w.easterGarden}</span>
         </a>

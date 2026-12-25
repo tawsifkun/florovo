@@ -2,12 +2,15 @@
   "name": "florovo",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
+  // The site's own domain, such as "florovo.me". Then the garden is at easter.florovo.me and the town at newyear.florovo.me.
+  // While it's empty, both share one address, / and /newyear. docs/DOMAINS.md says what else to do on the day.
+  "vars": { "ROOT_DOMAIN": "" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // The Worker answers the API and puts the garden's name in link previews. Everything else is a static file.
-    "run_worker_first": ["/api/*", "/g/*", "/es", "/pt", "/newyear", "/newyear/*"]
+    // The Worker answers the API, puts names in link previews and sends people to the right address. Only built files and pictures don't need it.
+    "run_worker_first": ["/*", "!/assets/*", "!/*.svg", "!/*.png", "!/*.jpg"]
   },
   "d1_databases": [{ "binding": "DB", "database_name": "egg-garden", "database_id": "9f4b7979-ed35-41a4-aebb-26813b4ef580", "preview_database_id": "local" }],
   // Clears out expired gardens once a day.

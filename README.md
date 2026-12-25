@@ -103,7 +103,7 @@ The Worker needs a Cloudflare account and a D1 database. Create one with `npx wr
 Three things to update by hand:
 
 - Publish the Gumroad products that `SUPPORT_URL` (the garden) and `TOWN_SUPPORT_URL` (New Year) in `src/config.ts` point to. Until they are public, only their owner can open them. With an empty address, the Donate button says that donations open soon.
-- Once the site has a domain, use full addresses for `og:url`, `og:image` and `twitter:image` in `index.html`.
+- Once the site has a domain, write it into `ROOT_DOMAIN` in `wrangler.jsonc`. [docs/DOMAINS.md](docs/DOMAINS.md) has every step. The garden then lives at `easter.` and the New Year town at `newyear.` that domain.
 - Hunt dates live in `HOLIDAYS` in `shared/garden.ts`. The tests use Easter 2027, so add new dates after it passes.
 
 ## Licence

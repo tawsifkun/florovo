@@ -4,6 +4,7 @@ import { Primary, Quiet, Title } from '../../ui/bits'
 import { BackIcon, PlusIcon } from '../../ui/icons'
 import { go } from '../../ui/router'
 import { w } from '../lang'
+import { townLink } from '../links'
 import { useStage } from '../stage'
 import { unlock } from '../sound'
 import { OwnTown, useReminder } from './bits'
@@ -101,7 +102,7 @@ function useRemind(view: TownView) {
     at: view.opensAt,
     title: w.remindFriend(view.name),
     body: w.remindFriendBody(view.name),
-    link: `${location.origin}/newyear/t/${view.id}`,
+    link: townLink(view.id),
     name: 'midnight',
   })
   return { remind: <Quiet {...button}>{w.remindMidnight}</Quiet>, status }
