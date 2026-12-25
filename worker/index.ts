@@ -5,6 +5,9 @@ import { mayVisit, openWithCodes, ownerCodes } from './codes.ts'
 import { findGarden } from './gardens.ts'
 import type { GardenRow } from './gardens.ts'
 import { countOwn, refund, sweepLimits, take, takeOwn } from './limits.ts'
+import { sweepTowns, townsApi } from './newyear/api.ts'
+import { townPage } from './newyear/page.ts'
+import type { TownProblem } from './newyear/words.ts'
 import { frontPage, gardenPage } from './page.ts'
 import { prepareSchema } from './schema.ts'
 import { gardenId, randomId, randomKey, sameHash, sha256 } from './secrets.ts'
@@ -18,12 +21,34 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 const MAX_BODY = 8 * 1024
 
+/** Where a garden's rows, pages and cookies are. The New Year edition has a place of its own, so the two never mix. */
+export type Place = {
+  /** Tables, the column of `codes` that points at the other, and the column with the last moment it opens. */
+  table: string
+  codes: string
+  ref: string
+  opens: string
+  keepDays: number
+  api: string
+  page: string
+  /** What its cookies' names begin with: the owner's key, a friend, and a visitor who has used the codes. */
+  key: string
+  friend: string
+  visit: string
+  readMine: typeof readMine
+  writeMine: typeof writeMine
+}
+export const GARDEN: Place = {
+  table: 'gardens', codes: 'codes', ref: 'garden_id', opens: 'opens_at', keepDays: LIMITS.keepDays,
+  api: '/api/gardens', page: '/g', key: 'garden', friend: 'friend', visit: 'visit', readMine, writeMine,
+}
+
 /** An error meant for the person using the site. Its message names a sentence in words.ts. */
 class Problem extends Error {
   readonly status: number
-  readonly said: ProblemName
+  readonly said: ProblemName | TownProblem
   readonly code: string | undefined
-  constructor(status: number, said: ProblemName, code?: string) {
+  constructor(status: number, said: ProblemName | TownProblem, code?: string) {
     super(said)
     this.said = said
     this.status = status
@@ -101,49 +126,59 @@ async function requireGarden(env: Env, id: string): Promise<GardenRow> {
  * The owner's key comes from the page, or from a cookie that backs it up. Safari clears what a page
  * saves after a week without a visit, but keeps cookies set by the server. A key sent by the page wins.
  */
-function sentKey(request: Request, id: string): { key: string; from: 'page' | 'cookie' } | undefined {
+function sentKey(request: Request, id: string, at = GARDEN): { key: string; from: 'page' | 'cookie' } | undefined {
   const header = request.headers.get('Authorization')
   if (header !== null) {
     const key = /^Bearer ([\w-]{1,128})$/i.exec(header)?.[1]
     return key ? { key, from: 'page' } : undefined
   }
-  const key = new RegExp(`(?:^|;\\s*)garden_${id}=([\\w-]{1,128})(?:;|$)`).exec(request.headers.get('Cookie') ?? '')?.[1]
+  const key = new RegExp(`(?:^|;\\s*)${at.key}_${id}=([\\w-]{1,128})(?:;|$)`).exec(request.headers.get('Cookie') ?? '')?.[1]
   return key ? { key, from: 'cookie' } : undefined
 }
 
-/** Lasts until the garden itself is cleared away. An empty key removes the cookie. */
-function keyCookie(id: string, key: string, opens: number): string {
-  const seconds = key ? Math.max(0, Math.ceil((opens + LIMITS.keepDays * DAY - Date.now()) / 1000)) : 0
-  return `garden_${id}=${key}; Path=/api/gardens/${id}; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`
+/** Seconds until the garden itself is cleared away. Browsers keep a cookie for 400 days at most. */
+const lifetime = (opens: number, at = GARDEN) => Math.min(400 * 86400, Math.max(0, Math.ceil((opens + at.keepDays * DAY - Date.now()) / 1000)))
+
+/** An empty key removes the cookie. */
+function keyCookie(id: string, key: string, opens: number, at: Place): string {
+  return `${at.key}_${id}=${key}; Path=${at.api}/${id}; Max-Age=${key ? lifetime(opens, at) : 0}; HttpOnly; Secure; SameSite=Lax`
 }
 
 /** Tells the garden's page, which never sees the key, that this browser may be the owner's. */
-const ownerHint = (id: string, on: boolean, opens: number) =>
-  keyCookie(id, on ? '1' : '', opens).replace(`Path=/api/gardens/${id}`, `Path=/g/${id}`)
+const ownerHint = (id: string, on: boolean, opens: number, at: Place) =>
+  keyCookie(id, on ? '1' : '', opens, at).replace(`Path=${at.api}/${id}`, `Path=${at.page}/${id}`)
 
-function setCookies(response: Response, id: string, key: string, opens: number): Response {
-  response.headers.append('Set-Cookie', keyCookie(id, key, opens))
-  response.headers.append('Set-Cookie', ownerHint(id, key !== '', opens))
+function setCookies(response: Response, id: string, key: string, opens: number, at = GARDEN): Response {
+  response.headers.append('Set-Cookie', keyCookie(id, key, opens, at))
+  response.headers.append('Set-Cookie', ownerHint(id, key !== '', opens, at))
+  return response
+}
+
+/** A visitor's cookie, for the garden's page as well as its API. */
+function visitorCookie(response: Response, name: string, value: string, id: string, seconds: number, at = GARDEN): Response {
+  for (const path of [`${at.api}/${id}`, `${at.page}/${id}`]) {
+    response.headers.append('Set-Cookie', `${name}_${id}=${value}; Path=${path}; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`)
+  }
   return response
 }
 
 /** Lets the front page say "Go to my garden" even after the browser has cleared what the page saved. */
-function remember(response: Response, request: Request, garden: { id: string; name: string }, keep = true): Response {
-  const list = readMine(request.headers.get('Cookie') ?? '')
+function remember(response: Response, request: Request, garden: { id: string; name: string }, keep = true, at = GARDEN): Response {
+  const list = at.readMine(request.headers.get('Cookie') ?? '')
   const known = list.some((g) => g.id === garden.id)
   if (known === keep) return response
-  response.headers.append('Set-Cookie', writeMine(keep ? [garden, ...list] : list.filter((g) => g.id !== garden.id)))
+  response.headers.append('Set-Cookie', at.writeMine(keep ? [garden, ...list] : list.filter((g) => g.id !== garden.id)))
   return response
 }
 
-async function ownsGarden(request: Request, garden: GardenRow): Promise<boolean> {
-  const sent = sentKey(request, garden.id)
+async function owns(request: Request, garden: Pick<GardenRow, 'id' | 'key_hash'>, at = GARDEN): Promise<boolean> {
+  const sent = sentKey(request, garden.id, at)
   return sent !== undefined && sameHash(await sha256(sent.key), garden.key_hash)
 }
 
 async function requireOwner(request: Request, env: Env, id: string): Promise<GardenRow> {
   const garden = await requireGarden(env, id)
-  if (!(await ownsGarden(request, garden))) throw problems.notOwner()
+  if (!(await owns(request, garden))) throw problems.notOwner()
   return garden
 }
 
@@ -157,8 +192,8 @@ async function requireHunt(request: Request, env: Env, id: string): Promise<void
  * Friends have no account, so a cookie that only this garden sees tells how many eggs a browser has hidden. Clearing it
  * starts a new count, which is why each connection and the garden itself have limits too.
  */
-function friendOf(request: Request, id: string): string | undefined {
-  return new RegExp(`(?:^|;\\s*)friend_${id}=([\\w-]{43})(?:;|$)`).exec(request.headers.get('Cookie') ?? '')?.[1]
+function friendOf(request: Request, id: string, at = GARDEN): string | undefined {
+  return new RegExp(`(?:^|;\\s*)${at.friend}_${id}=([\\w-]{43})(?:;|$)`).exec(request.headers.get('Cookie') ?? '')?.[1]
 }
 const friendBucket = (id: string, friend: string) => sha256(`friend|${id}|${friend}`)
 export async function eggsFrom(request: Request, env: Env, id: string): Promise<number> {
@@ -226,7 +261,7 @@ export function publicView(garden: GardenRow, count: number): GardenView {
 
 async function viewGarden(request: Request, env: Env, id: string): Promise<Response> {
   const garden = await requireGarden(env, id)
-  const isOwner = await ownsGarden(request, garden)
+  const isOwner = await owns(request, garden)
   if (!isOwner && !mayVisit(request, garden)) throw problems.locked()
   const view = { ...publicView(garden, 0), isOwner }
   // The only place eggs leave the database. Everyone else gets a number.
@@ -262,7 +297,7 @@ async function viewGarden(request: Request, env: Env, id: string): Promise<Respo
 /** Throws if the garden can't take an egg from anyone at the moment. */
 async function requireRoom(request: Request, env: Env, id: string): Promise<GardenRow> {
   const garden = await requireGarden(env, id)
-  if (!mayVisit(request, garden) && !(await ownsGarden(request, garden))) throw problems.locked()
+  if (!mayVisit(request, garden) && !(await owns(request, garden))) throw problems.locked()
   if (Date.now() >= garden.opens_at) throw problems.started()
   if (garden.closed) throw problems.closed()
   if ((await countEggs(env, id)) >= LIMITS.eggs) throw problems.full()
@@ -316,11 +351,7 @@ async function hideEgg(request: Request, env: Env, id: string): Promise<Response
     throw problems.taken()
   }
   const response = json({ ok: true, count: await countEggs(env, id) }, 201)
-  const seconds = Math.max(0, Math.ceil((garden.opens_at - now) / 1000))
-  for (const path of [`/api/gardens/${id}`, `/g/${id}`]) {
-    response.headers.append('Set-Cookie', `friend_${id}=${friend}; Path=${path}; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`)
-  }
-  return response
+  return visitorCookie(response, GARDEN.friend, friend, id, Math.max(0, Math.ceil((garden.opens_at - now) / 1000)))
 }
 
 async function changeEgg(request: Request, env: Env, id: string, eggId: string, sql: string): Promise<Response> {
@@ -362,20 +393,17 @@ async function showCodes(request: Request, env: Env, id: string, fresh: boolean)
   return json(await ownerCodes(env, id, sentKey(request, id)!.key, fresh))
 }
 
-async function visitWithCodes(request: Request, env: Env): Promise<Response> {
+/** Lets a friend in with the two codes, to a garden or to a town. */
+async function enter(request: Request, env: Env, at: Place): Promise<Response> {
   const body = await readBody(request)
   const tries = await take(request, env, Date.now(), [{ name: 'codes', limit: 20, window: HOUR }])
   if (!tries) throw new Problem(429, 'manyTries', 'slow_down')
-  const opened = await openWithCodes(env, tidyCode(body.tree), tidyCode(body.access))
+  const opened = await openWithCodes(env, tidyCode(body.tree), tidyCode(body.access), at)
   if (!opened) throw new Problem(404, 'badCodes', 'bad_codes')
   await refund(env, tries)
-  const response = json({ id: opened.id })
-  const seconds = Math.max(0, Math.ceil((opened.opens_at + LIMITS.keepDays * DAY - Date.now()) / 1000))
-  for (const path of [`/api/gardens/${opened.id}`, `/g/${opened.id}`]) {
-    response.headers.append('Set-Cookie', `visit_${opened.id}=${opened.pass}; Path=${path}; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`)
-  }
-  return response
+  return visitorCookie(json({ id: opened.id }), at.visit, opened.pass, opened.id, lifetime(opened.opens_at, at), at)
 }
+const visitWithCodes = (request: Request, env: Env) => enter(request, env, GARDEN)
 
 async function deleteGarden(request: Request, env: Env, id: string): Promise<Response> {
   const garden = await requireOwner(request, env, id)
@@ -405,7 +433,8 @@ async function leaveReview(request: Request, env: Env): Promise<Response> {
 }
 
 type Handler = (request: Request, env: Env, id: string, eggId: string) => Promise<Response>
-const ROUTES: { path: RegExp; methods: Record<string, Handler> }[] = [
+export type Route = { path: RegExp; methods: Record<string, Handler> }
+const ROUTES: Route[] = [
   { path: /^\/api\/gardens$/, methods: { POST: createGarden } },
   { path: /^\/api\/visit$/, methods: { POST: visitWithCodes } },
   { path: /^\/api\/reviews$/, methods: { POST: leaveReview } },
@@ -425,10 +454,11 @@ const ROUTES: { path: RegExp; methods: Record<string, Handler> }[] = [
   },
 ]
 
-async function api(request: Request, env: Env, path: string): Promise<Response> {
-  const say = PROBLEMS[langOf(request)]
+type Sentences = Record<keyof typeof PROBLEMS, Partial<Record<ProblemName | TownProblem, string>>>
+async function api(request: Request, env: Env, path: string, routes = ROUTES, words: Sentences = PROBLEMS): Promise<Response> {
+  const say = words[langOf(request)]
   try {
-    for (const route of ROUTES) {
+    for (const route of routes) {
       const match = route.path.exec(path)
       if (!match) continue
       const handler = Object.hasOwn(route.methods, request.method) ? route.methods[request.method] : undefined
@@ -458,15 +488,21 @@ async function sweep(env: Env, now: number): Promise<void> {
     env.DB.prepare('DELETE FROM languages WHERE garden_id IN (SELECT id FROM gardens WHERE opens_at < ?)').bind(cutoff),
     env.DB.prepare('DELETE FROM gardens WHERE opens_at < ?').bind(cutoff),
   ])
+  await sweepTowns(env, now)
   await sweepLimits(env, now)
 }
+
+/** What worker/newyear shares with the garden. */
+export { api, enter, friendBucket, friendOf, json, lifetime, owns, Problem, problems, readBody, readText, remember, sentKey, setCookies, visitorCookie }
 
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
+    if (/^\/api\/(?:towns(?:\/|$)|visit-town$)/.test(pathname)) return townsApi(request, env, pathname)
     if (pathname === '/api' || pathname.startsWith('/api/')) return api(request, env, pathname)
     if (request.method === 'GET' || request.method === 'HEAD') {
       if (pathname.startsWith('/g/')) return gardenPage(request, env)
+      if (/^\/newyear(?:\/|$)/.test(pathname)) return townPage(request, env)
       if (pathname === '/es' || pathname === '/pt') return frontPage(request, env, pathname === '/es' ? 'es' : 'pt')
     }
     return env.ASSETS.fetch(request)

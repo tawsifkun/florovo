@@ -1,7 +1,8 @@
 /** Checks for the New Year edition, shared by the browser and the Worker. Pure functions, like rules.ts. */
 
+import { MINE, readMine, writeMine } from './garden.ts'
 import {
-  CAPSULE_CASES, CAPSULE_DAY, FIREWORK_SHAPES, type GiftKind, type GiftStyle, LANTERN_FORMS, LANTERN_PATTERNS, NEW_YEAR,
+  CAPSULE_CASES, CAPSULE_DAY, FIREWORK_SHAPES, type GiftKind, type GiftStyle, LANTERN_FORMS, LANTERN_PATTERNS, MY_TOWNS, NEW_YEAR,
   type Paper, PAPERS, type Spark, SPARKS, TOWN_LIMITS, TOWN_LOOKS, type TownLook, type TownLookKey,
 } from './newyear.ts'
 import { record, startOfDay } from './rules.ts'
@@ -55,3 +56,8 @@ export function parseGift(kind: unknown, value: unknown): GiftStyle | null {
 
 /** Longest text each kind can hold. */
 export const roomFor = (kind: GiftKind) => (kind === 'capsule' ? TOWN_LIMITS.prediction : TOWN_LIMITS.message)
+
+/** This browser's own towns, newest first. The same list as readMine's, in a cookie of its own. */
+export const readMyTowns: typeof readMine = (cookies) =>
+  readMine(`${MINE}=${new RegExp(`(?:^|;\\s*)${MY_TOWNS}=([^;]*)`).exec(cookies)?.[1] ?? ''}`)
+export const writeMyTowns: typeof writeMine = (towns) => writeMine(towns).replace(MINE, MY_TOWNS)

@@ -1,6 +1,7 @@
-# Gardens are for the people who were sent the link, not for search results.
+# Gardens and towns are for the people who were sent the link, not for search results.
 User-agent: *
 Disallow: /g/
+Disallow: /newyear/t/
 Disallow: /api/
 
 # These fetch a page only to draw the preview card when someone shares its link.
@@ -13,4 +14,5 @@ User-agent: LinkedInBot
 User-agent: Slackbot-LinkExpanding
 User-agent: Discordbot
 Allow: /g/
+Allow: /newyear/t/
 Disallow: /api/

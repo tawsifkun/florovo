@@ -11,7 +11,8 @@ import { PREVIEWS } from './words.ts'
 /** HTMLRewriter escapes only quotes in attributes. The rest matters to sloppy preview readers, and to names like "&quot;". */
 const attribute = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
-type About = { lang: Lang; title: string; description: string }
+/** `image` says what the preview's picture shows, if it isn't the garden's. */
+export type About = { lang: Lang; title: string; description: string; image?: string }
 
 /** In the language its owner made it in, which is most likely what their friends read. */
 function describe(garden: GardenRow): About {
@@ -55,9 +56,11 @@ export function frontPage(request: Request, env: Env, lang: Lang): Promise<Respo
 }
 
 /** The app's page, with its title and preview replaced by `about`, and `data` where the app will look for it. */
-async function fillPage(url: URL, env: Env, path: string, about: About | null, data?: unknown): Promise<Response> {
+export async function fillPage(
+  url: URL, env: Env, path: string, about: About | null, data?: unknown, from = { file: '/', data: 'garden-data' },
+): Promise<Response> {
   // Asked for without the browser's headers: a 304 here would have no page to fill in.
-  const page = await env.ASSETS.fetch(new URL('/', url))
+  const page = await env.ASSETS.fetch(new URL(from.file, url))
   const rewriter = new HTMLRewriter()
   const setContent = (selector: string, value: string) =>
     rewriter.on(selector, { element: (element) => void element.setAttribute('content', attribute(value)) })
@@ -70,9 +73,9 @@ async function fillPage(url: URL, env: Env, path: string, about: About | null, d
     })
 
   if (about) {
-    const { lang, title, description } = about
+    const { lang, title, description, image = PREVIEWS[lang].image } = about
     rewriter.on('html', { element: (element) => void element.setAttribute('lang', lang) })
-    setContent('meta[property="og:image:alt"]', PREVIEWS[lang].image)
+    setContent('meta[property="og:image:alt"]', image)
     rewriter.on('title', { element: (element) => void element.setInnerContent(title) })
     setContent('meta[property="og:title"]', title)
     setContent('meta[name="twitter:title"]', title)
@@ -82,7 +85,7 @@ async function fillPage(url: URL, env: Env, path: string, about: About | null, d
   }
   if (data) {
     const json = JSON.stringify(data).replaceAll('<', '\\u003c')
-    rewriter.on('body', { element: (element) => void element.append(`<script type="application/json" id="garden-data">${json}</script>`, { html: true }) })
+    rewriter.on('body', { element: (element) => void element.append(`<script type="application/json" id="${from.data}">${json}</script>`, { html: true }) })
   }
   setContent('meta[property="og:url"]', url.origin + path)
   makeAbsolute('meta[property="og:image"]')
