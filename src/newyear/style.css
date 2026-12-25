@@ -289,6 +289,9 @@ h2,
   cursor: none !important;
 }
 @media (max-width: 350px) {
+  .primary {
+    padding-inline: 16px;
+  }
   /* Three buttons still fit in one line. */
   .three {
     gap: 8px;
@@ -299,6 +302,19 @@ h2,
   .three .quiet:not(.back) {
     padding-inline: 10px 12px;
     font-size: 0.875rem;
+  }
+  /* The longer words of these need the room the picture would take. */
+  :is(:lang(es), :lang(pt)) .three {
+    gap: 6px;
+  }
+  :is(:lang(es), :lang(pt)) .three .primary {
+    padding-inline: 12px;
+  }
+  :is(:lang(es), :lang(pt)) .three .quiet:not(.back) {
+    padding-inline: 11px;
+  }
+  :is(:lang(es), :lang(pt)) .three .quiet:not(.back) .icon {
+    display: none;
   }
   .controls .sound {
     width: 44px;
