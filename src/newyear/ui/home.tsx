@@ -8,7 +8,7 @@ import { Link } from '../../ui/router'
 import { SupportButton } from '../../ui/support'
 import { w } from '../lang'
 import { usePlainTown, useStage, useTownLook, useWaiting } from '../stage'
-import { myTowns } from '../store'
+import { leftAs, myTowns } from '../store'
 import { myMidnight, SmallCountdown, usePassed } from './clock'
 import { HouseIcon, PlayIcon } from './icons'
 
@@ -20,8 +20,10 @@ export function Home({ step }: { step: string }) {
   const midnight = myMidnight()
   const over = usePassed(midnight)
   const [town, ...others] = myTowns()
-  useTownLook(DEFAULT_TOWN)
-  useWaiting('home', over ? undefined : SHOWN)
+  // Whoever has a town finds it here as they left it.
+  const mine = town && leftAs(town.id)
+  useTownLook(mine?.look ?? DEFAULT_TOWN, mine && town.name)
+  useWaiting(mine ? `home ${town.id}` : 'home', over ? undefined : (mine?.counts ?? SHOWN))
   useEffect(() => {
     document.title = `${SITE}: ${w.headline}`
   }, [lang])

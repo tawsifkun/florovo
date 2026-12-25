@@ -11,7 +11,7 @@ import { townApi } from '../api'
 import { w } from '../lang'
 import { COUNT, type ShowItem } from '../plan'
 import { useStage, useTownLook, useWaiting } from '../stage'
-import { forgetTown, ownedTown, type Progress, progressOf, saveProgress, saveTown } from '../store'
+import { forgetTown, ownedTown, type Progress, progressOf, saveLeft, saveProgress, saveTown } from '../store'
 import { Dig } from './capsules'
 import { type Clock, usePassed } from './clock'
 import { OwnerCodes, Visit } from './codes'
@@ -233,6 +233,10 @@ export function Town({ id, step }: { id: string; step: string }) {
     scene?.setSpring(seen)
     return () => scene?.setSpring(false)
   }, [scene, view?.open, seen])
+
+  useEffect(() => {
+    if (view?.isOwner) saveLeft(id, { look: view.look, counts: view.counts })
+  }, [view])
 
   useEffect(() => {
     document.title = name ? `${w.townOf(name)} · ${SITE}` : SITE

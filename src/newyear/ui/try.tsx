@@ -3,11 +3,11 @@ import { SITE } from '../../../shared/garden'
 import { type Counts, DEFAULT_TOWN, type Gift, type GiftStyle } from '../../../shared/newyear'
 import { lang } from '../../lang'
 import { Primary, Quiet, Title } from '../../ui/bits'
-import { hasMoved, Link, markMoved } from '../../ui/router'
+import { hasMoved, markMoved } from '../../ui/router'
 import { w } from '../lang'
 import { unlock } from '../sound'
 import { useStage, useTownLook, useWaiting } from '../stage'
-import { myTowns } from '../store'
+import { OwnTown } from './bits'
 import { myMidnight } from './clock'
 import { AgainIcon, PlayIcon } from './icons'
 import { Letters } from './letters'
@@ -60,17 +60,13 @@ export function Try() {
   }, [scene])
 
   const late = Date.now() >= myMidnight()
-  const make = (
-    <Link to="/newyear/new" class={seen || trouble ? 'primary' : 'quiet'}>
-      {myTowns().length ? w.makeAnother : w.makeMine}
-    </Link>
-  )
+  const make = <OwnTown main={seen || !!trouble} label={w.makeMine} />
   if (seen || trouble) {
     return (
       <div class="step" key="end">
         <Title>{trouble ? w.example : w.exampleEnd}</Title>
         <p>{trouble ? w.exampleFailed : late ? w.exampleEndLate : w.exampleEndBody}</p>
-        {!late && make}
+        {make}
         {!trouble && (
           <Quiet icon={<AgainIcon />} onClick={start}>
             {w.watchAgain}
@@ -92,7 +88,7 @@ export function Try() {
         <Primary icon={<PlayIcon />} disabled={!scene} onClick={start}>
           {w.startShow}
         </Primary>
-        {!late && make}
+        {make}
       </div>
     </div>
   )

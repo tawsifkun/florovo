@@ -2,15 +2,14 @@ import type { ComponentChildren } from 'preact'
 import { type GiftKind, TOWN_LIMITS, type TownView } from '../../../shared/newyear'
 import { Primary, Quiet, Title } from '../../ui/bits'
 import { BackIcon, PlusIcon } from '../../ui/icons'
-import { go, Link } from '../../ui/router'
+import { go } from '../../ui/router'
 import { w } from '../lang'
 import { useStage } from '../stage'
-import { myTowns } from '../store'
 import { unlock } from '../sound'
-import { useReminder } from './bits'
+import { OwnTown, useReminder } from './bits'
 import { type Clock, Countdown, dayOf, myMidnight, timeOf } from './clock'
 import { SendGift } from './gift'
-import { AgainIcon, CapsuleIcon, FireworkIcon, HouseIcon, LanternIcon, PlayIcon } from './icons'
+import { AgainIcon, CapsuleIcon, FireworkIcon, LanternIcon, PlayIcon } from './icons'
 import { LEAD, SoundOffer } from './owner'
 import { sealed, useStanding, useTheirSky } from './names'
 import { type Ending, playShow, useAwake, useMusic } from './show'
@@ -30,18 +29,6 @@ type FriendProps = {
 
 const kindOf = (step: string) => step.split('-')[0] as GiftKind
 const KINDS: readonly string[] = ['firework', 'lantern', 'capsule']
-
-/** Making a town is only possible until midnight has come where this friend is. */
-function OwnTown({ main }: { main?: boolean }) {
-  if (Date.now() >= myMidnight()) return null
-  const label = myTowns().length ? w.makeAnother : w.makeYourOwn
-  return (
-    <Link to="/newyear/new" class={main ? 'primary' : 'quiet'}>
-      <HouseIcon />
-      <span>{label}</span>
-    </Link>
-  )
-}
 
 export function Friend(props: FriendProps) {
   const { view, step, clock, soon, refresh, update } = props
@@ -85,6 +72,7 @@ export function Friend(props: FriendProps) {
           {capsule || remind}
         </div>
         {status}
+        <OwnTown />
       </div>
     )
   }

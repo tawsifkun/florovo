@@ -1,4 +1,5 @@
-import { readMyTowns, writeMyTowns } from '../../shared/newyear-rules'
+import { type Counts, DEFAULT_TOWN, type TownLook } from '../../shared/newyear'
+import { parseTownLook, readMyTowns, writeMyTowns } from '../../shared/newyear-rules'
 import { local, type Owned } from '../ui/store'
 
 /*
@@ -7,6 +8,7 @@ import { local, type Owned } from '../ui/store'
 const TOWNS = 'florovo:towns'
 const SEEN = 'florovo:seen'
 const DUG = 'florovo:dug:'
+const LEFT = 'florovo:left:'
 
 /** Newest first. */
 function ownedTowns(): Owned[] {
@@ -26,10 +28,22 @@ export function saveTown(town: Owned) {
 export function forgetTown(id: string) {
   local.set(TOWNS, ownedTowns().filter((town) => town.id !== id))
   local.remove(DUG + id)
+  local.remove(LEFT + id)
   const { [id]: _, ...others } = all()
   local.set(SEEN, others)
   const list = readMyTowns(document.cookie)
   if (list.some((town) => town.id === id)) document.cookie = writeMyTowns(list.filter((town) => town.id !== id))
+}
+
+/** A town as its owner last saw it, so the front page can have it standing there when they come back. */
+export type Left = { look: TownLook; counts: Counts }
+export const saveLeft = (id: string, left: Left) => local.set(LEFT + id, left)
+export function leftAs(id: string): Left | undefined {
+  const left = local.get<Left>(LEFT + id)
+  // Saved by an older version, it may lack the newer choices.
+  const look = left && parseTownLook({ ...DEFAULT_TOWN, ...left.look })
+  const number = (n: unknown) => (typeof n === 'number' && n > 0 ? n : 0)
+  return look ? { look, counts: { firework: number(left.counts?.firework), lantern: number(left.counts?.lantern), capsule: number(left.counts?.capsule) } } : undefined
 }
 
 /** How far this browser has come with a town's wishes: `seen` once midnight has been watched or skipped, `read` once there is nothing new left in it. */
