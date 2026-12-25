@@ -63,7 +63,7 @@ const pt: TownWords = {
   },
 
   remindMe: 'Me lembre',
-  remindMidnight: 'Me lembre à meia-noite',
+  remindMidnight: 'Me lembre à meia\u2060-\u2060noite',
   reminded: 'Abra o arquivo que você acabou de receber para colocar na sua agenda.',
   remindOwner: (name) => `Fogos na cidadezinha de ${name}`,
   remindOwnerBody: 'Abra sua cidadezinha antes da meia-noite e deixe a página aberta. O show começa sozinho.',

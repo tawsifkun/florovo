@@ -591,7 +591,7 @@ export function stand(y: Yard, at: Vec, yaw: number, size: number, bend: (p: Ben
     halo.size *= size
   }
   for (const r of y.rough) if (r.attributes.color) r.deleteAttribute('color')
-  return { solid: settle(merge(y.solid)), snow: settle(merge(y.snow)), rough: settle(merge(y.rough)), smoke: y.smoke.map(point), hook: point(y.hook), point }
+  return { solid: settle(merge(y.solid)), snow: settle(merge(y.snow)), rough: settle(merge(y.rough)), smoke: y.smoke.map(point), hook: point(y.hook), panes: y.panes.map((p) => p.g), point }
 }
 
 export function buildHouses(kit: Kit, style: TownLook['houses']): Street {
@@ -607,11 +607,16 @@ export function buildHouses(kit: Kit, style: TownLook['houses']): Street {
     return done
   })
 
-  // One in each house is on from the start. The others follow one by one, now here, now there; those at the back keep pace.
+  // One in each house is on from the start, and one at the back, so the town is never dark from behind. The others follow one by one, now here, now there; those at the back keep pace.
   const rand = rng(1231)
   for (const seen of [true, false]) {
     const later = all.filter((p) => !p.home && p.seen === seen).map((p) => ({ p, k: rand() })).sort((a, b) => a.k - b.k)
     later.forEach(({ p }, k) => { p.light.order = p.halo.order = (k / later.length) * 39 })
+  }
+  for (const y of yards) {
+    const away = (p: Pane) => (p.light.dir ? p.light.dir[0] * 0.31 + p.light.dir[2] * 0.95 : 1)
+    const back = all.filter((p) => y.panes.includes(p.g) && !p.home).sort((a, b) => away(a) - away(b))[0]
+    if (back && away(back) < -0.25) back.light.order = back.halo.order = ALWAYS
   }
   for (const p of all) setOrder(p.g, p.light.order)
   street.lights = all.map((p) => p.light)

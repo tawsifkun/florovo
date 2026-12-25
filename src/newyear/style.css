@@ -13,7 +13,7 @@
 /* It comes back once the town has glided home, so the words never lie across it. */
 .page {
   transition:
-    opacity 480ms var(--ease) 420ms,
+    opacity 480ms var(--ease) 900ms,
     /* At once, or its heading couldn't take the focus. */
     visibility 0s;
 }
@@ -23,6 +23,19 @@
   transition:
     opacity 260ms var(--ease),
     visibility 0s 260ms;
+}
+
+/* A thin light edge, or these would sink into a sky of nearly their own colour. */
+.page :is(.quiet, .lang, .sound) {
+  --rim: inset 0 0 0 1.5px rgb(246 240 226 / 0.36);
+  box-shadow:
+    var(--rim),
+    0 3px 0 var(--slab-edge);
+}
+.page :is(.quiet, .sound):active {
+  box-shadow:
+    var(--rim),
+    0 0 0 var(--slab-edge);
 }
 
 /* Choices in a row of their own spread out over all of it. */
@@ -45,6 +58,30 @@
 @media (max-width: 899px) {
   h1.big {
     font-size: clamp(1.45rem, 7.35vw, 2.4rem);
+  }
+}
+@media (min-width: 900px) {
+  /* Room for the ring round the last swatch. */
+  main {
+    width: calc(var(--gutter) + min(400px, 46vw) + 12px);
+    padding-inline-end: 12px;
+  }
+  h1.big {
+    font-size: 2.6rem;
+    line-height: 1.1;
+  }
+}
+@media (min-width: 1100px) {
+  main:has(h1.big) {
+    width: calc(var(--gutter) + 500px);
+  }
+  main:has(h1.big) .content {
+    width: 400px;
+    margin-inline: 0;
+    justify-self: start;
+  }
+  :lang(en) h1.big span:last-child {
+    white-space: nowrap;
   }
 }
 /* The town is the point of every page, so on a phone the controls never crowd it out. */
@@ -252,6 +289,7 @@ h2,
 }
 .say {
   font: 400 clamp(1.5rem, 3.4vmin + 0.55rem, 2.5rem) / 1.24 var(--serif);
+  font-variant-numeric: lining-nums;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -291,6 +329,15 @@ h2,
 @media (max-width: 350px) {
   .primary {
     padding-inline: 16px;
+  }
+  /* Beside the picture the steps would be a word or two wide. */
+  .story-how {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .story-picture {
+    width: 110px;
+    justify-self: center;
   }
   /* Three buttons still fit in one line. */
   .three {

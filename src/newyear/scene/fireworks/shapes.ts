@@ -180,11 +180,11 @@ export const SHAPES: Record<FireworkStyle['shape'], (m: Maker) => void> = {
     }
   },
 
-  /** One wide ring, tilted like a planet's, round a small bright ball. */
+  /** One wide ring that leans a little, round a small bright ball. Open enough to read as a circle and not as a plate. */
   ring(m) {
     const s = m.spark, R = REACH * m.size
     Object.assign(s, { drag: 2.2, fall: 0.32, grain: 0.35 })
-    const roll = (m.rand() < 0.5 ? -1 : 1) * (0.22 + m.rand() * 0.22), open = 0.26 + m.rand() * 0.1
+    const roll = (m.rand() < 0.5 ? -1 : 1) * (0.12 + m.rand() * 0.1), open = 0.64 + m.rand() * 0.12
     const n = many(m, 88)
     for (let i = 0; i < n * 1.7; i++) {
       // The last ones are fine dust between the others.
@@ -192,7 +192,7 @@ export const SHAPES: Record<FireworkStyle['shape'], (m: Maker) => void> = {
       flat(m, x * Math.cos(roll) - y * Math.sin(roll), x * Math.sin(roll) + y * Math.cos(roll)).addScaledVector(m.back, Math.sin(a) * Math.sqrt(1 - open * open))
       s.life = lives(m, 2.35)
       s.wide = dust ? 0.0125 : 0.021 + m.rand() * 0.012
-      s.trail = dust ? 1 : 0.8
+      s.trail = dust ? 0.35 : 0.3
       s.glitter = dust ? 0.9 : 0.6
       send(m, R * (1.11 + m.rand() * 0.04))
     }
@@ -276,7 +276,7 @@ export const SHAPES: Record<FireworkStyle['shape'], (m: Maker) => void> = {
       s.from.y -= fall * (life - e / drag)
       s.delay = life
       s.main.copy(m.second)
-      Object.assign(s, { drag: 6, fall: 0.35, trail: 0.24, wide: 0.0115, grain: 0, glitter: 1 })
+      Object.assign(s, { drag: 6, fall: 0.35, trail: 0.1, wide: 0.016, grain: 0, glitter: 1 })
       for (let k = 0; k < kids; k++) {
         v.set(m.rand() - 0.5, m.rand() - 0.5, m.rand() - 0.5).normalize()
         s.life = 0.3 + m.rand() * 0.45

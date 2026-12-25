@@ -1,4 +1,4 @@
-import { Group } from 'three'
+import { Group, MeshStandardMaterial } from 'three'
 import type { TownLook } from '../../../shared/newyear'
 import { buildBowl } from '../../scene/world/bowl'
 import { Kit, Paints } from '../../scene/world/kit'
@@ -30,7 +30,14 @@ export function buildTown(first: TownLook, quality: Quality, firstName?: string)
 
   // The order counts: snow and strings of bulbs need to know where the windows are.
   const parts: Part[] = [
-    { key: (l) => `${l.bowl} ${l.paint}`, build: (k, l) => buildBowl(k, l.bowl, decoration(l.paint)) },
+    { key: (l) => `${l.bowl} ${l.paint}`, build: (k, l) => {
+      buildBowl(k, l.bowl, decoration(l.paint))
+      // Moonlight alone turns every glaze to blue or mud, so each gives back a little of its own colour.
+      const glaze = k.paints.get('glaze', () => new MeshStandardMaterial())
+      glaze.emissiveMap = glaze.map
+      glaze.emissive.set('#ffffff')
+      glaze.emissiveIntensity = 0.12
+    } },
     { key: (l) => l.houses, build: (k, l) => { street = buildHouses(k, l.houses) } },
     {
       key: (l) => l.tower,

@@ -16,6 +16,8 @@ export type SkyView = {
   foot: number
   /** 0 to 1: the whole screen is sky, so the moon can step further aside. */
   open: number
+  /** Where the words beside the town end, from -1 to 1 across the screen, or -2 when there are none. */
+  edge: number
   theta: number; phi: number
 }
 export type Sky = {
@@ -134,7 +136,8 @@ const FRAGMENT = `
       vec2 a = curtain(p, .62, .13, uTime), b = curtain(p * 1.25 + vec2(.7, 0.), .93, .57, uTime * .8);
       vec3 light = mix(mix(vec3(.50, .98, .62), vec3(.12, .74, .72), smoothstep(0., .9, a.y)), vec3(.10, .34, .68), smoothstep(.8, 2.4, a.y)) * a.x * .62;
       light += mix(vec3(.22, .82, .70), vec3(.08, .40, .66), smoothstep(0., 1.6, b.y)) * b.x * .34;
-      c = glow(c, light);
+      // The curtain steps back for the fireworks.
+      c = glow(c, light * (1. - .62 * uHush));
       return glow(c, vec3(.10, .34, .30) * exp(-pow((y - .55) * 2.6, 2.)) * .30);
     }
     if (kind == 3) {
@@ -191,15 +194,17 @@ function makeStars(high: boolean) {
   g.setAttribute('look', new THREE.BufferAttribute(look, 4))
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true,
-    uniforms: { uSlide: { value: new THREE.Vector2() }, uMoon: { value: new THREE.Vector3() }, uAspect: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1 }, uShare: { value: 1 }, uPower: { value: 1 }, uNear: { value: 0 } },
+    uniforms: { uSlide: { value: new THREE.Vector2() }, uMoon: { value: new THREE.Vector3() }, uAspect: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1 }, uShare: { value: 1 }, uPower: { value: 1 }, uNear: { value: 0 }, uEdge: { value: -2 } },
     // position.z is a star's number in the queue: a brighter night only lets the first ones out.
     vertexShader: `attribute vec4 look; varying vec4 vColour; varying float vSoft;
-      uniform vec2 uSlide; uniform vec3 uMoon; uniform float uAspect, uTime, uPx, uShare, uPower, uNear;
+      uniform vec2 uSlide; uniform vec3 uMoon; uniform float uAspect, uTime, uPx, uShare, uPower, uNear, uEdge;
       void main() {
         vec2 p = position.xy - uSlide;
         p.x = mod(p.x + ${(WIDE / 2).toFixed(2)}, ${WIDE.toFixed(2)}) - ${(WIDE / 2).toFixed(2)};
         float shine = look.y * uPower * smoothstep(.30, .72, p.y) * smoothstep(uShare, uShare - .08, position.z);
         shine *= .9 + .1 * sin(uTime * (.5 + look.z) + look.w);
+        // Behind words a star would look like a full stop.
+        shine *= mix(.3, 1., smoothstep(uEdge - .05, uEdge + .12, p.x / uAspect * 2.));
         shine *= mix(1., smoothstep(uMoon.z * 1.2, uMoon.z * 8., distance(p, uMoon.xy)), uNear);
         vColour = vec4(mix(vec3(1., .84, .66), vec3(.74, .84, 1.), smoothstep(.1, .55, look.z)), shine);
         float big = look.x * uPx;
@@ -272,6 +277,7 @@ export function createSky(high: boolean): Sky {
       s.uPx!.value = view.ratio
       s.uShare!.value = blend((sky) => STARS[sky][0])
       s.uPower!.value = blend((sky) => STARS[sky][1]) * (1 - 0.45 * hush)
+      s.uEdge!.value = view.edge
       s.uNear!.value = blend((sky) => (sky === 'moon' ? 1 : 0))
       stars.visible = s.uPower!.value > 0.01
     },

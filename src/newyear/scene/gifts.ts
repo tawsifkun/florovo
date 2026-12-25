@@ -560,7 +560,7 @@ function lit(m: THREE.MeshStandardMaterial, own: Record<string, THREE.IUniform>,
         float near = flick / (1.0 + dot(away, away) * uFade);
         // Seen edge on there is more paper to get through.
         float through = mix(0.62, 1.06, sqrt(abs(dot(normalize(vNormal), normalize(vViewPosition)))));
-        vec3 deep = pow(uPaper, vec3(mix(3.1, 0.85, near)));
+        vec3 deep = pow(uPaper, vec3(mix(2.15, 0.8, near)));
         vec3 shine = mix(deep, vec3(1.0, 0.9, 0.62), 0.62 * smoothstep(0.62, 1.0, near)) * (0.07 + 1.42 * near);
         shine *= mix(1.0, thin, gl_FrontFacing ? 1.0 : 0.4) * (gl_FrontFacing ? through : 1.12);
         shine *= mix(vec3(1.0), uInk, ink * 0.92);

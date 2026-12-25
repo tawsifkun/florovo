@@ -1,7 +1,7 @@
 import type { JSX } from 'preact'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { GiftStyle } from '../../../shared/newyear'
-import { t } from '../../lang'
+import { lang, t } from '../../lang'
 import { setSound, soundOn } from '../../sound'
 import { CloseIcon, SoundIcon } from '../../ui/icons'
 import { w } from '../lang'
@@ -180,7 +180,7 @@ function Words({ line, leaving }: { line: Line; leaving: boolean }) {
       {line.is === 'cast' && (
         <>
           <p class="from">{line.line}</p>
-          <Fitted class="say names">{line.names.join(', ')}</Fitted>
+          <Fitted class="say names">{new Intl.ListFormat(lang, { type: 'conjunction' }).format(line.names)}</Fitted>
         </>
       )}
     </div>

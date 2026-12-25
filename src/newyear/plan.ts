@@ -51,13 +51,15 @@ const MAIN: [number, number][] = [[-0.06, 0.72], [0.2, 0.78], [-0.24, 0.66], [0.
  * `last` borrows the firework of the friend before, so two friends share the sky for a moment.
  */
 type Answer = { after: number; size: number; x: number; y: number; last?: true }
-const ANSWERS: Record<'pair' | 'twins' | 'chase' | 'duet' | 'alone', Answer[]> = {
+const ANSWERS: Record<'pair' | 'twins' | 'chase' | 'duet' | 'beside' | 'alone', Answer[]> = {
   pair: [{ after: 1650, size: 0.84, x: 0.72, y: -0.2 }, { after: 2350, size: 0.64, x: -0.6, y: -0.34 }],
   twins: [{ after: 1700, size: 0.72, x: 0.66, y: -0.12 }, { after: 2100, size: 0.72, x: -0.66, y: -0.12 }],
   /** Three in a row, each a little higher. */
   chase: [{ after: 1500, size: 0.52, x: -0.7, y: -0.4 }, { after: 1920, size: 0.62, x: 0, y: -0.24 }, { after: 2340, size: 0.78, x: 0.72, y: -0.02 }],
   duet: [{ after: 1500, size: 1.05, x: 0.62, y: -0.16, last: true }],
-  /** A willow or a palm is left to hang by itself. */
+  /** While a willow hangs, the friend before answers small, high and well to the side. */
+  beside: [{ after: 2600, size: 0.6, x: 0.85, y: 0.1, last: true }],
+  /** A palm fills its sky by itself. */
   alone: [],
 }
 const PHRASES = ['pair', 'twins', 'duet', 'chase', 'pair', 'duet', 'twins'] as const
@@ -140,7 +142,7 @@ export function planShow(items: readonly ShowItem[]): ShowPlan {
       burst(clock, { rise: [1250, 1050, 1400, 1150, 980][main % 5]! + (hangs ? 150 : 0), style, x: hangs ? x * 0.7 : x, y: style.shape === 'palm' ? y - 0.16 : hangs ? Math.max(y, 0.76) : y, size, item: i, part: 'gift' })
       const shown = lastBurst
       const side = x > 0 ? -1 : 1
-      const answers = ANSWERS[hangs ? (before && stay > 3000 ? 'duet' : 'alone') : PHRASES[main % PHRASES.length]!]
+      const answers = ANSWERS[hangs ? (style.shape === 'willow' && before && stay > 3600 ? 'beside' : 'alone') : PHRASES[main % PHRASES.length]!]
       const answer = (a: Answer, own: boolean) => {
         // The next friend's firework never waits for an answer to this one.
         if (a.after > stay + pause - LEAST_GAP) return

@@ -9,8 +9,8 @@ export type Snowfall = {
   points: THREE.Points
   /** 0.35 is a quiet evening, 1 is thick. */
   amount: number
-  /** `half` and `top` are how far the picture reaches sideways and up, in world units. `unit` is how many real pixels one world unit is at distance 1. */
-  step(dt: number, half: number, top: number, unit: number): void
+  /** `half` and `top` are how far the picture reaches sideways and up, in world units. `unit` is how many real pixels one world unit is at distance 1. Flakes are faint to the left of `edge`, from -1 to 1 across the screen: words stand there. */
+  step(dt: number, half: number, top: number, unit: number, edge: number): void
   /** The colour of the light the flakes are falling through. */
   tint(colour: THREE.Color): void
   dispose(): void
@@ -30,13 +30,13 @@ export function createSnowfall(high: boolean, calm: boolean): Snowfall {
   g.setAttribute('position', new THREE.BufferAttribute(at, 3))
   g.setAttribute('look', new THREE.BufferAttribute(look, 4))
   const uniforms = {
-    uTime: { value: 0 }, uBox: { value: new THREE.Vector2(5, 8) }, uUnit: { value: 1000 }, uSoft: { value: 1 },
+    uTime: { value: 0 }, uBox: { value: new THREE.Vector2(5, 8) }, uUnit: { value: 1000 }, uSoft: { value: 1 }, uEdge: { value: -2 },
     uColour: { value: new THREE.Color('#dfe9ff') },
   }
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms,
     vertexShader: `attribute vec4 look; varying float vShow;
-      uniform float uTime, uUnit, uSoft; uniform vec2 uBox;
+      uniform float uTime, uUnit, uSoft, uEdge; uniform vec2 uBox;
       void main() {
         float fall = mod(position.y * uBox.y - uTime * look.y, uBox.y);
         // One slow wind for all, a sway of its own for each.
@@ -49,6 +49,7 @@ export function createSnowfall(high: boolean, calm: boolean): Snowfall {
         vShow = look.w * smoothstep(0., .9, fall) * smoothstep(uBox.y, uBox.y - 1., fall) * smoothstep(uBox.x, uBox.x * .86, abs(x));
         // A flake smaller than a pixel gets fainter instead of flickering.
         vShow *= min(1., size / 2.2);
+        vShow *= mix(.3, 1., smoothstep(uEdge - .05, uEdge + .12, gl_Position.x / gl_Position.w));
         gl_PointSize = max(size, 2.2);
       }`,
     fragmentShader: `varying float vShow; uniform vec3 uColour;
@@ -66,7 +67,8 @@ export function createSnowfall(high: boolean, calm: boolean): Snowfall {
   return {
     points,
     amount: 0.35,
-    step(dt, half, top, unit) {
+    step(dt, half, top, unit, edge) {
+      uniforms.uEdge.value = edge
       time += calm ? dt * 0.12 : dt
       const box = uniforms.uBox.value.set(Math.min(13, Math.max(4.4, half * 1.06)), Math.min(15, Math.max(6, top - GROUND + 0.6)))
       uniforms.uTime.value = time

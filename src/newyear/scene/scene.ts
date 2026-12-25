@@ -123,7 +123,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
 
   const waiting = createWaiting(high, calm, puffs, (_kind, nth) => {
     playNight('plant', { gain: 0.6, rate: 0.92 + (nth % 5) * 0.05 })
-    town?.setLit(waiting.total)
+    town?.setLit(alight())
   }, () => (renderer.shadowMap.needsUpdate = true))
   scene.add(waiting.group)
 
@@ -134,6 +134,8 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   let look: TownLook | undefined
   let room = ''
   let left: number | null = null
+  /** A window for each gift until midnight. From then on everyone is up. */
+  const alight = () => (left !== null && left <= 0 ? 40 : waiting.total)
   /** Sparks out of an opened capsule. */
   let spill: Puffs | undefined
   /** Capsules that have been dug up. */
@@ -157,7 +159,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   /** How far the town makes room above itself for a firework: 0 not at all, 1 enough for the front page. */
   let above = 0
   /** Someone choosing a firework sees all of it, clear of the tower, where the screen is wide enough for that. */
-  const clearing = () => (chosen?.kind === 'firework' ? (width > height ? 1.35 : 1.1) : ambient && !chosen ? 1 : 0)
+  const clearing = () => (chosen?.kind === 'firework' ? (width > height ? 1.35 : 1.1) : ambient && !chosen ? (height - view.top - view.bottom < 240 ? 0.45 : 1) : 0)
   /** 0 is the everyday view, 1 the show's. */
   let staged = 0
   let staging: { from: number; to: number; start: number; ms: number } | undefined
@@ -178,8 +180,8 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     const middle = v.top + fh / 2, low = v.top + fh - (FRAME_H * everyday.unit) / 2
     everyday.y = middle + (low - middle) * Math.min(1, space)
     // The show: words underneath, the town low, and the rest is sky.
-    const words = h * (w < h ? 0.22 : 0.2)
-    onStage.unit = Math.min(w / 6.9, h * (w < h ? 0.061 : 0.072))
+    const words = h * (w < h ? 0.22 : 0.212)
+    onStage.unit = Math.min(w / 6.9, h * (w < h ? 0.061 : 0.082))
     onStage.x = w / 2
     onStage.y = h - words - FOOT * onStage.unit
     out.x = everyday.x + (onStage.x - everyday.x) * k
@@ -410,13 +412,15 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
 
   // Frame loop
   let ticket = 0, before = 0, clock = 0, slow = 0, counted = 0
-  const seen: SkyView = { w: 1, h: 1, ratio: 1, centre: 0.5, foot: 0.2, open: 0, theta: 0, phi: 0 }
+  const seen: SkyView = { w: 1, h: 1, ratio: 1, centre: 0.5, foot: 0.2, open: 0, theta: 0, phi: 0, edge: -2 }
   /** Falling snow looks the same at 30 frames a second, and a phone stays cool. Sparks and anything the visitor moves get all of them. */
   const moving = (now: number) =>
     performing || fingers.size > 0 || tweens.size > 0 || inHand !== undefined || chosen !== null || now < awake || now < lastOpen + 3200 || staging !== undefined ||
     puffs.busy || sky.turning || Math.abs(aim.phi - orbit.phi) + Math.abs(aim.zoom - orbit.zoom) > 0.001 || (touched && Math.abs(aim.theta - orbit.theta) > 0.001)
+  /** Where the words beside the town end, from -1 to 1 across the screen, or far off when there are none. */
+  let edge = -2
   function drawSky(w: number, h: number, pixels: number, f: Frame, o: typeof orbit, now: number) {
-    Object.assign(seen, { w, h, ratio: pixels, centre: f.x / w, foot: 1 - (f.y + (FOOT * f.unit) / o.zoom) / h, open: staged, theta: o.theta, phi: o.phi })
+    Object.assign(seen, { w, h, ratio: pixels, centre: f.x / w, foot: 1 - (f.y + (FOOT * f.unit) / o.zoom) / h, open: staged, theta: o.theta, phi: o.phi, edge })
     sky.step(calm ? 40 : 40 + clock, now, seen, hush)
   }
   function step(now: number) {
@@ -460,6 +464,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       if (k === 1) staging = undefined
     }
     hush += (hushTo - hush) * (1 - Math.exp(-dt * 2.6))
+    edge = view.left > width * 0.2 ? ((view.left / width) * 2 - 1) * (1 - staged) - 2 * staged : -2
     frameFor(view, width, height, above, staged, frame)
     distance = aimCamera(camera, frame, width, height, orbit, staged)
 
@@ -491,7 +496,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     const unit = (height * ratio) / (2 * tan)
     puffs.step(dt, unit)
     spill?.step(dt, unit)
-    snowfall.step(paused ? 0 : dt, (width / 2 / frame.unit) * orbit.zoom, TARGET.y + (frame.y / frame.unit) * orbit.zoom, unit)
+    snowfall.step(paused ? 0 : dt, (width / 2 / frame.unit) * orbit.zoom, TARGET.y + (frame.y / frame.unit) * orbit.zoom, unit, edge)
     glideNight(calm ? 1 : 1 - Math.exp(-dt * 4))
     snowfall.amount = lit.snow
     drawSky(width, height, ratio, frame, orbit, now)
@@ -543,7 +548,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       const taken = `${next.extra} ${signed}`
       if (taken !== room) waiting.seat(next.extra, signed)
       room = taken
-      town.setLit(waiting.total)
+      town.setLit(alight())
       awake = performance.now() + 400
       renderer.shadowMap.needsUpdate = true
       return ready
@@ -557,7 +562,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     setWaiting(counts: Counts, arrive = false) {
       waiting.set(counts, arrive)
       // With `arrive` more windows light up as each gift lands.
-      town?.setLit(waiting.total)
+      town?.setLit(alight())
     },
     setClock(ms) {
       left = ms
@@ -606,7 +611,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
         gone()
         if (seat) waiting.land(kind, seat.nth)
         puffs.snow(to)
-        town.setLit(waiting.total)
+        town.setLit(alight())
         return
       }
       const from = hold(kind === 'firework' ? 0.34 : 0.44, LANTERN_H).at.clone(), big = held.scale
@@ -646,7 +651,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       }
       gone()
       waiting.land(kind, seat.nth)
-      town.setLit(waiting.total)
+      town.setLit(alight())
     },
     ambient(on) {
       if (on && !ambient) nextAmbient = Math.max(nextAmbient, performance.now() + 900)
@@ -660,7 +665,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       chosen = null
       fireworks.clear()
       waiting.restore()
-      town?.setLit(waiting.total)
+      town?.setLit(alight())
       // Straight on, the short way round.
       aim.theta = TURNED * 0.6 + Math.round((orbit.theta - TURNED) / (Math.PI * 2)) * Math.PI * 2
       aim.phi = TILTED
@@ -689,7 +694,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       if (!town) return
       const model = makeCapsule(style), g = model.group
       const from = waiting.leave('capsule', dug++, new THREE.Vector3())
-      town.setLit(waiting.total)
+      town.setLit(alight())
       front.add(g)
       // Something stirs, then it digs itself out.
       if (!calm) {
@@ -762,7 +767,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
 
       // Borrow the live renderer for one tall frame, then put it back before the browser paints.
       const shown = [front.visible, fireworks.group.visible, puffs.points.visible]
-      const quiet = hush
+      const quiet = hush, words = edge
       front.visible = fireworks.group.visible = puffs.points.visible = false
       const still = { theta: TURNED * 0.7, phi: TILTED, zoom: 1 }, unit = W / 8.7
       const f: Frame = { x: W / 2, y: STORY.foot - FOOT * unit, unit }
@@ -773,9 +778,10 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       scene.add(bursts.group)
       openAll(bursts, scout, styles, (x, y) => through(scout, x, y, W, H, d, new THREE.Vector3()))
       hush = 0.5
+      edge = -2
       // The picture always shows the snow in firework light, whichever moment the bursts were caught at.
       shine({ ...bursts.light, power: Math.max(0.75, bursts.light.power) }, scout)
-      snowfall.step(0, W / 2 / unit, TARGET.y + f.y / unit, H / (2 * tan))
+      snowfall.step(0, W / 2 / unit, TARGET.y + f.y / unit, H / (2 * tan), edge)
       drawSky(W, H, W / 400, f, still, performance.now())
       renderer.render(scene, scout)
       out.getContext('2d')!.drawImage(canvas, 0, 0, W, H)
@@ -783,10 +789,11 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       bursts.group.removeFromParent()
       ;[front.visible, fireworks.group.visible, puffs.points.visible] = shown as [boolean, boolean, boolean]
       hush = quiet
+      edge = words
       resize()
       aimCamera(camera, frame, width, height, orbit, staged)
       shine(fireworks.light, camera)
-      snowfall.step(0, (width / 2 / frame.unit) * orbit.zoom, TARGET.y + (frame.y / frame.unit) * orbit.zoom, (height * ratio) / (2 * tan))
+      snowfall.step(0, (width / 2 / frame.unit) * orbit.zoom, TARGET.y + (frame.y / frame.unit) * orbit.zoom, (height * ratio) / (2 * tan), edge)
       drawSky(width, height, ratio, frame, orbit, performance.now())
       if (drawable) renderer.render(scene, camera)
       bursts.dispose()

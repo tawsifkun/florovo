@@ -159,6 +159,8 @@ export function createShow(stage: ShowStage): { start(options: ShowOptions): Sho
       } },
       { at: 0, run() {
         stage.town()?.setClock(0)
+        // Everyone is up.
+        stage.town()?.setLit(40)
         o.count(0)
         o.part('year')
         writeYear()
@@ -272,7 +274,8 @@ export function createShow(stage: ShowStage): { start(options: ShowOptions): Sho
       if (paused) hold(false)
       paused = false
       fireworks.clear()
-      lanterns.clear()
+      // Watched to the end, the lanterns are still there far up when the page comes back, and drift out of sight.
+      lanterns.leave(plan && t >= plan.finaleAt ? 14 : 1.2)
       music(false, 0.8)
       stage.town()?.setMood('calm')
       stage.setHush(0)
@@ -284,6 +287,7 @@ export function createShow(stage: ShowStage): { start(options: ShowOptions): Sho
     get on() { return on },
     start(next) {
       control.stop()
+      lanterns.clear()
       options = next
       on = true
       paused = eager = false
@@ -304,6 +308,7 @@ export function createShow(stage: ShowStage): { start(options: ShowOptions): Sho
     step(dt, now) {
       const real = last ? now - last : dt * 1000
       last = now
+      if (!on) lanterns.step(dt)
       if (!on || paused) return
       const was = t
       // The countdown keeps real time, so the stroke is never late. From then on nothing may be missed, so the clock follows the frames.
@@ -335,7 +340,7 @@ export function createShow(stage: ShowStage): { start(options: ShowOptions): Sho
 }
 
 /** A lantern on its way, or already a point of light. Time is in seconds since it left the snow, and below 0 while it is being lit. */
-type Afloat = { model?: LanternModel; from: THREE.Vector3; to: THREE.Vector3; age: number; seed: number; colour: THREE.Vector3; form: number }
+type Afloat = { model?: LanternModel; from: THREE.Vector3; to: THREE.Vector3; age: number; seed: number; colour: THREE.Vector3; form: number; /** Seconds since it began to turn into a point. */ far?: number }
 const LANTERN_TALL = 0.62
 /** Seconds it glows in the snow before it leaves. The plan's time for it is when it leaves, so this comes off the climb. */
 const LIGHTING = 0.5
@@ -360,7 +365,7 @@ function createLanterns({ scene, camera, calm, quality }: ShowStage) {
   group.add(points)
   scene.add(group)
 
-  let all: Afloat[] = [], clock = 0
+  let all: Afloat[] = [], clock = 0, going = 0, gone = 0
   const land = (one: Afloat) => {
     one.model?.group.removeFromParent()
     one.model?.dispose()
@@ -381,12 +386,15 @@ function createLanterns({ scene, camera, calm, quality }: ShowStage) {
       if (calm) start.copy(to).setY(to.y - 0.5)
       all.push({ model, from: start, to: to.clone(), age: -LIGHTING, seed: (n * 0.61803) % 1, colour: new THREE.Vector3((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255), form: FORMS.indexOf(style.form) })
       // Too many up close for this chip: the highest becomes a point early.
-      const close = all.filter((one) => one.model)
-      if (close.length > near) land(close[0]!)
+      const close = all.filter((one) => one.model && one.far === undefined)
+      if (close.length > near) close[0]!.far = 0
     },
     step(dt: number) {
       if (!all.length) return
       clock += dt
+      if (going && (gone += dt) >= going) return this.clear()
+      // The camera comes closer again, so they move off, or they would hang large over the page.
+      const left = going ? 1 - smooth(0.25 * going, going, gone) : 1, away = going ? 1 - 0.66 * smooth(0, 1.1, gone) : 1
       all.forEach((one, i) => {
         one.age += dt
         const a = Math.max(0, one.age), lit = smooth(-LIGHTING, 0.35, one.age)
@@ -397,28 +405,37 @@ function createLanterns({ scene, camera, calm, quality }: ShowStage) {
         const y = one.from.y + (one.to.y - one.from.y) * climb + Math.sin(a * 0.6 + s) * 0.05 * free
         const z = one.from.z + (one.to.z - one.from.z) * climb + Math.cos(a * 0.7 + s) * 0.08 * free
         // It comes towards us while its wish is read, and is small by the time it is far up.
-        const size = (1.1 + 0.95 * smooth(0.4, 2.8, a)) * (1 - 0.73 * smooth(0.5, 1, climb)) * (calm ? 0.7 + 0.3 * lit : 1)
-        if (one.model && climb > 0.975) land(one)
+        const size = (1.1 + 0.95 * smooth(0.4, 2.8, a)) * (1 - 0.73 * smooth(0.5, 1, climb)) * (calm ? 0.7 + 0.3 * lit : 1) * away
+        // The point comes up inside the model, and then the model shrinks away behind it.
+        if (one.model && (one.far !== undefined || climb > 0.96 || going)) one.far = (one.far ?? 0) + dt
+        if (one.model && one.far! > 1) land(one)
+        const point = one.model ? smooth(0, 0.6, one.far ?? 0) : 1
         if (one.model) {
           const g = one.model.group
           g.visible = true
           g.position.set(x, y, z)
-          g.scale.setScalar(size)
+          g.scale.setScalar(size * (1 - 0.98 * smooth(0.55, 1, one.far ?? 0)))
           // A star is flat, so it swings to and fro and never shows only its edge. The others turn right round.
           const turn = FORMS[one.form] === 'star' ? Math.atan2(camera.position.x - x, camera.position.z - z) + Math.sin(a * 0.5 + s) * 0.65 : s + a * 0.22 * free
           g.rotation.set(0.05 * free, turn, -Math.cos(a * 0.85 + s) * 0.09 * free)
           one.model.setGlow(lit)
         }
         at.set([x, y, z, size * LANTERN_TALL * 0.5], i * 4)
-        look.set([one.colour.x, one.colour.y, one.colour.z, one.model ? 0 : 1], i * 4)
-        flame.set([lit * (0.9 + 0.1 * Math.sin(clock * (5 + one.seed * 3) + s)), one.form], i * 2)
+        look.set([one.colour.x, one.colour.y, one.colour.z, point], i * 4)
+        flame.set([left * lit * (0.9 + 0.1 * Math.sin(clock * (5 + one.seed * 3) + s)), one.form], i * 2)
       })
       for (const a of attributes) a.needsUpdate = true
       geometry.instanceCount = all.length
     },
+    /** They fade out over this many seconds. */
+    leave(seconds: number) {
+      going = seconds
+      gone = 0
+    },
     clear() {
       all.forEach(land)
       all = []
+      going = 0
       geometry.instanceCount = 0
     },
     dispose() {
