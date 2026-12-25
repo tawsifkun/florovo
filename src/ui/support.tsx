@@ -1,0 +1,204 @@
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { type EggStyle, LIMITS, type ReviewPage } from '../../shared/garden'
+import { cleanText } from '../../shared/rules'
+import { api, messageOf } from '../api'
+import { SUPPORT_URL } from '../config'
+import { t } from '../lang'
+import { play } from '../sound'
+import { Field, focusFirstProblem, Paper, Primary, Quiet, refusal, Trouble } from './bits'
+import { EggMark, HeartIcon, ReviewIcon } from './icons'
+
+type Sheet = 'note' | 'soon' | 'review' | 'thanks'
+
+let show: (sheet: Sheet) => void = () => {}
+/** Opens the sheet that <SupportSheet /> draws, from anywhere. */
+export const openSupport = (sheet: Sheet = 'note') => show(sheet)
+
+/** Donating is the one that stands out. Until config.ts has an address for it, it says so instead of leading nowhere. */
+function SupportButtons() {
+  return (
+    <div class="row even">
+      {SUPPORT_URL ? (
+        <a class="primary" href={SUPPORT_URL} target="_blank" rel="noreferrer">
+          <HeartIcon />
+          <span>{t.donate}</span>
+        </a>
+      ) : (
+        <Primary icon={<HeartIcon />} onClick={() => openSupport('soon')}>
+          {t.donate}
+        </Primary>
+      )}
+      <Quiet icon={<ReviewIcon />} onClick={() => openSupport('review')}>
+        {t.leaveReview}
+      </Quiet>
+    </div>
+  )
+}
+
+/** The note in place, for the end of something: an egg hidden, a hunt finished. */
+export function SupportNote({ class: name = '' }: { class?: string }) {
+  return (
+    <section class={`support ${name}`}>
+      <h2>{t.personal}</h2>
+      <p>{t.personalBody}</p>
+      <SupportButtons />
+    </section>
+  )
+}
+
+const EGGS: EggStyle[] = [
+  { pattern: 'dots', base: 'sky', mark: 'cream' },
+  { pattern: 'bands', base: 'mint', mark: 'leaf' },
+  { pattern: 'zigzag', base: 'yolk', mark: 'cream' },
+  { pattern: 'petals', base: 'coral', mark: 'cream' },
+  { pattern: 'hearts', base: 'rose', mark: 'berry' },
+]
+
+function Rating({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  return (
+    <fieldset>
+      <legend class="hidden">{t.yourRating}</legend>
+      <div class="rating">
+        {EGGS.map((style, at) => (
+          <label key={at} data-on={at < value ? '' : undefined}>
+            <input
+              type="radio"
+              name="rating"
+              value={at + 1}
+              checked={value === at + 1}
+              onChange={() => {
+                play('pop', { step: at, gain: 0.55 })
+                onChange(at + 1)
+              }}
+            />
+            <EggMark style={style} size={34} />
+            <span class="hidden">{`${t.outOfFive(at + 1)}, ${t.ratings[at]}`}</span>
+          </label>
+        ))}
+        <span class="strong" aria-hidden="true">
+          {t.ratings[value - 1]}
+        </span>
+      </div>
+    </fieldset>
+  )
+}
+
+const EMPTY = { rating: 0, name: '', message: '' }
+
+/** One sheet for the note, the review and its thanks. Drawn once, at the root of the page. */
+export function SupportSheet({ page }: { page: ReviewPage }) {
+  const [open, setOpen] = useState(false)
+  const [sheet, setSheet] = useState<Sheet>('note')
+  const [review, setReview] = useState(EMPTY)
+  const [checked, setChecked] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const box = useRef<HTMLDivElement>(null)
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    show = (next) => {
+      setError('')
+      setSheet(next)
+      setOpen(true)
+    }
+    return () => void (show = () => {})
+  }, [])
+  // The button that was pressed has gone, so the new heading takes over.
+  useEffect(() => {
+    if (open) box.current?.closest('dialog')?.querySelector('h2')?.focus()
+  }, [sheet])
+
+  const change = (part: Partial<typeof EMPTY>) => {
+    setError('')
+    setReview({ ...review, ...part })
+  }
+  const nameError = checked ? refusal(review.name) : ''
+  const messageError = checked ? refusal(review.message) : ''
+  const send = async () => {
+    setChecked(true)
+    setError('')
+    if (!review.rating) return setError(t.ratingMissing)
+    if (refusal(review.name) || refusal(review.message)) return void focusFirstProblem(form.current)
+    setBusy(true)
+    try {
+      await api.review({
+        page,
+        rating: review.rating,
+        name: cleanText(review.name, LIMITS.from),
+        message: cleanText(review.message, LIMITS.review, true),
+      })
+      play('sent')
+      setReview(EMPTY)
+      setChecked(false)
+      setSheet('thanks')
+    } catch (problem) {
+      setError(messageOf(problem))
+    }
+    setBusy(false)
+  }
+
+  const titles: Record<Sheet, string> = { note: t.personal, soon: t.donateSoon, review: t.reviewTitle, thanks: t.reviewSent }
+  return (
+    <Paper open={open} onClose={() => setOpen(false)} label={titles[sheet]} class="help">
+      <div ref={box} class="step">
+        {sheet === 'note' && (
+          <>
+            <p>{t.personalBody}</p>
+            <SupportButtons />
+          </>
+        )}
+        {sheet === 'soon' && (
+          <>
+            <p>{t.donateSoonBody}</p>
+            <Primary icon={<ReviewIcon />} onClick={() => setSheet('review')}>
+              {t.leaveReview}
+            </Primary>
+          </>
+        )}
+        {sheet === 'thanks' && (
+          <>
+            <p role="status">{t.reviewSentBody}</p>
+            <Primary onClick={() => setOpen(false)}>{t.done}</Primary>
+          </>
+        )}
+        {sheet === 'review' && (
+          <form
+            ref={form}
+            class="step"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (!busy) void send()
+            }}
+          >
+            <Rating value={review.rating} onChange={(rating) => change({ rating })} />
+            <Field
+              label={t.reviewText}
+              optional
+              value={review.message}
+              max={LIMITS.review}
+              lines={3}
+              error={messageError}
+              onChange={(message) => change({ message })}
+            />
+            <Field
+              label={t.reviewName}
+              optional
+              value={review.name}
+              max={LIMITS.from}
+              error={nameError}
+              hint={t.reviewHint}
+              autoComplete="given-name"
+              enterKeyHint="done"
+              onChange={(name) => change({ name })}
+            />
+            <Trouble>{error}</Trouble>
+            <Primary type="submit" busy={busy}>
+              {busy ? t.sending : t.sendReview}
+            </Primary>
+          </form>
+        )}
+      </div>
+    </Paper>
+  )
+}

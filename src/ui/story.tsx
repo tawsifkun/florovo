@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { GardenView } from '../../shared/garden'
 import { lang, t } from '../lang'
 import { Paper, Primary, Quiet, Trouble } from './bits'
+import { CopyIcon } from './icons'
 import { useStage } from './stage'
 
 /*
@@ -216,13 +217,18 @@ export function Story({ view, link, privateLink, open, onClose }: StoryProps) {
             {waiting ? t.almostReady : way === 'share' ? t.shareInstagram : t.savePicture}
           </Primary>
         )}
-        {!linkCopied && <Quiet onClick={copyLink}>{t.copyLink}</Quiet>}
+        {!linkCopied && (
+          <Quiet icon={<CopyIcon />} onClick={copyLink}>
+            {t.copyLink}
+          </Quiet>
+        )}
       </div>
       {!linkCopied && <p class="story-link">{link}</p>}
       {way === 'hold' && (
         <div>
           <p class="hint">{t.notSaving}</p>
           <Quiet
+            icon={<CopyIcon />}
             onClick={() => {
               navigator.clipboard?.writeText(privateLink).then(
                 () => {

@@ -54,7 +54,11 @@ export function readMine(cookies: string): { id: string; name: string }[] {
 export const writeMine = (gardens: { id: string; name: string }[]) =>
   `${MINE}=${encodeURIComponent(JSON.stringify(gardens.slice(0, 6).map((g) => [g.id, g.name])))}; Path=/; Max-Age=${gardens.length ? 400 * 86400 : 0}; Secure; SameSite=Lax`
 
-export const LIMITS = { name: 24, from: 24, message: 280, eggs: 60, /** From one friend, in one garden. */ each: 5, minGap: 0.24, keepDays: 60 } as const
+export const LIMITS = { name: 24, from: 24, message: 280, review: 500, eggs: 60, /** From one friend, in one garden. */ each: 5, minGap: 0.24, keepDays: 60 } as const
+
+/** Which of the site's pages a review is about. */
+export const REVIEW_PAGES = ['easter', 'newyear'] as const
+export type ReviewPage = (typeof REVIEW_PAGES)[number]
 
 export type Egg = { id: string; from: string; message: string; style: EggStyle; spot: Spot; found: boolean }
 

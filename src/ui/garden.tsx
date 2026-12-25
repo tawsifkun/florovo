@@ -5,13 +5,14 @@ import { lang, t } from '../lang'
 import { Confirm, copyLabel, Primary, Quiet, Title, Trouble, useCopy } from './bits'
 import { OwnerCodes, Visit } from './codes'
 import { Hunt } from './hunt'
-import { CopyIcon, ShareIcon } from './icons'
+import { BinIcon, BrushIcon, CopyIcon, EggIcon, HeartIcon, KeyIcon, LockIcon, OptionsIcon, RenewIcon, SendIcon, ShareIcon } from './icons'
 import { LookTabs } from './pages'
 import { go, Link } from './router'
 import { play } from '../sound'
 import { useLook, useShower, useStage } from './stage'
 import { arrivedKey, clearArrivedKey, forgetGarden, ownedGarden, saveGarden } from './store'
 import { Story } from './story'
+import { openSupport } from './support'
 import { Visitor } from './visitor'
 import { countdown, huntDay, shortDate } from './words'
 
@@ -258,39 +259,47 @@ function Waiting({ view, ownerKey, saved, refresh }: OwnerProps & { saved: boole
           {countdown(view.opensAt, view.holiday)}
         </p>
       </div>
-      <div class="row close">
-        {trouble ? (
-          <Primary {...copyLabel(share.copied, t.copyLink, <CopyIcon />)} onClick={() => void share.copy()} />
-        ) : (
-          <>
-            <Primary icon={<ShareIcon />} onClick={() => setStory(true)}>
-              {t.toStory}
-            </Primary>
-            <Quiet {...copyLabel(share.copied, t.copyLink, <CopyIcon />)} onClick={() => void share.copy()} />
-          </>
-        )}
-      </div>
+      {trouble ? (
+        <Primary {...copyLabel(share.copied, t.copyLink, <CopyIcon />)} onClick={() => void share.copy()} />
+      ) : (
+        <Primary icon={<ShareIcon />} onClick={() => setStory(true)}>
+          {t.toStory}
+        </Primary>
+      )}
       {share.status}
       <Trouble>{error}</Trouble>
       <div>
-        <div class="row">
-          {canSend && <Quiet onClick={() => void send()}>{t.sendLink}</Quiet>}
-          <Quiet onClick={() => go(`/g/${id}`, 'edit')}>{t.editGarden}</Quiet>
-          <Quiet onClick={() => go(`/g/${id}`, 'codes')}>{t.codes}</Quiet>
-          <Quiet expanded={more} controls="more" onClick={() => setMore(!more)}>
+        <div class="tiles">
+          {!trouble && <Quiet {...copyLabel(share.copied, t.copyLink, <CopyIcon />)} onClick={() => void share.copy()} />}
+          {canSend && (
+            <Quiet icon={<SendIcon />} onClick={() => void send()}>
+              {t.sendLink}
+            </Quiet>
+          )}
+          <Quiet icon={<BrushIcon />} onClick={() => go(`/g/${id}`, 'edit')}>
+            {t.editGarden}
+          </Quiet>
+          <Quiet icon={<KeyIcon />} onClick={() => go(`/g/${id}`, 'codes')}>
+            {t.codes}
+          </Quiet>
+          <Quiet icon={<OptionsIcon />} expanded={more} controls="more" onClick={() => setMore(!more)}>
             {t.options}
+          </Quiet>
+          <Quiet icon={<HeartIcon />} class="heart" onClick={() => openSupport()}>
+            {t.support}
           </Quiet>
         </div>
         {more && (
           <div class="drawer" id="more">
-            <Quiet busy={changing} onClick={() => void change({ closed: !closed })}>
+            <Quiet icon={<EggIcon off={!closed} />} busy={changing} onClick={() => void change({ closed: !closed })}>
               {closed ? t.allowEggs : t.stopEggs}
             </Quiet>
-            <Quiet busy={changing} onClick={() => void change({ locked: !locked })}>
+            <Quiet icon={<LockIcon open={locked} />} busy={changing} onClick={() => void change({ locked: !locked })}>
               {locked ? t.unlock : t.lock}
             </Quiet>
             <Confirm
               label={t.newCodes}
+              icon={<RenewIcon />}
               question={t.newCodesAsk}
               yes={t.newCodesYes}
               no={t.newCodesNo}
@@ -306,6 +315,7 @@ function Waiting({ view, ownerKey, saved, refresh }: OwnerProps & { saved: boole
             />
             <Confirm
               label={t.deleteGarden}
+              icon={<BinIcon />}
               question={t.deleteAsk(count)}
               yes={t.deleteIt}
               no={t.keepIt}
@@ -340,8 +350,12 @@ function OwnerHunt({ view, ownerKey, updateEggs }: HuntOwner) {
       intro={t.huntIntro}
       more={
         <>
-          <Quiet onClick={() => go(`/g/${id}`, 'edit')}>{t.editGarden}</Quiet>
-          <Quiet onClick={() => go(`/g/${id}`, 'codes')}>{t.codes}</Quiet>
+          <Quiet icon={<BrushIcon />} onClick={() => go(`/g/${id}`, 'edit')}>
+            {t.editGarden}
+          </Quiet>
+          <Quiet icon={<KeyIcon />} onClick={() => go(`/g/${id}`, 'codes')}>
+            {t.codes}
+          </Quiet>
         </>
       }
       onFound={async (egg) => {

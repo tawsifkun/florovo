@@ -44,6 +44,81 @@ export const SoundIcon = ({ on }: { on: boolean }) => (
     <path d={`M3 7.8v4.4h2.8L10 15.8V4.2L5.8 7.8Z${on ? 'M12.8 7.4a3.7 3.7 0 0 1 0 5.2M15.2 5a7 7 0 0 1 0 10' : 'M13 8l4 4M17 8l-4 4'}`} />
   </Icon>
 )
+export const SendIcon = () => (
+  <Icon>
+    <path d="M17.2 2.8 2.5 8.4l6 3.1 3 6ZM17.2 2.8l-8.7 8.7" />
+  </Icon>
+)
+export const BrushIcon = () => (
+  <Icon>
+    <path d="M17 3c-3.6 1.4-6.6 4-8.7 7.2l1.5 1.5C13 9.6 15.6 6.6 17 3ZM7.8 11.2c-1.9-.3-3.3 1-3.5 2.9-.1 1.2-.7 2-1.8 2.5 2.8 1 6.6.2 6.8-3.2a2 2 0 0 0-1.5-2.2Z" />
+  </Icon>
+)
+export const KeyIcon = () => (
+  <Icon>
+    <path d="M10 10a3.6 3.6 0 1 0-7.2 0 3.6 3.6 0 0 0 7.2 0ZM10 10h7.5v3.2M14 10v2.6" />
+  </Icon>
+)
+export const OptionsIcon = () => (
+  <Icon>
+    <path d="M2.5 6h6M12.5 6h5M2.5 14h3M9.5 14h8M10.5 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM7.5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" />
+  </Icon>
+)
+export const HeartIcon = () => (
+  <Icon>
+    <path d="M10 16.8C5.5 13.7 2.7 11 2.7 7.6a3.8 3.8 0 0 1 7.3-1.5 3.8 3.8 0 0 1 7.3 1.5c0 3.4-2.8 6.1-7.3 9.2Z" />
+  </Icon>
+)
+export const ReviewIcon = () => (
+  <Icon>
+    <path d="M3 3.5h14v10H9.5L5.5 17v-3.5H3ZM6.5 7h7M6.5 10h4.5" />
+  </Icon>
+)
+export const PlusIcon = () => (
+  <Icon>
+    <path d="M10 4v12M4 10h12" />
+  </Icon>
+)
+export const SearchIcon = () => (
+  <Icon>
+    <path d="M8.7 3a5.7 5.7 0 1 0 0 11.4A5.7 5.7 0 0 0 8.7 3ZM12.9 12.9 17 17" />
+  </Icon>
+)
+export const HintIcon = () => (
+  <Icon>
+    <path d="M7.5 13.5c0-1.7-2.3-2.7-2.3-5.7a4.8 4.8 0 0 1 9.6 0c0 3-2.3 4-2.3 5.7ZM8 16.8h4" />
+  </Icon>
+)
+export const NoteIcon = () => (
+  <Icon>
+    <path d="M4 3h12v9.5L11.5 17H4ZM16 12.5h-4.5V17M7 7h6M7 10h3.5" />
+  </Icon>
+)
+export const PinIcon = () => (
+  <Icon>
+    <path d="M10 17.5c3.7-3.7 5.5-6.6 5.5-9.2a5.5 5.5 0 0 0-11 0c0 2.6 1.8 5.5 5.5 9.2ZM10 6.3a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" />
+  </Icon>
+)
+export const EggIcon = ({ off }: { off?: boolean }) => (
+  <Icon>
+    <path d={`M10 2.5c3.2 0 5.5 5 5.5 8.7a5.5 5.5 0 0 1-11 0C4.5 7.5 6.8 2.5 10 2.5Z${off ? 'M3 3l14 14' : 'M10 8.5v5M7.5 11h5'}`} />
+  </Icon>
+)
+export const LockIcon = ({ open }: { open?: boolean }) => (
+  <Icon>
+    <path d={`M4.5 9h11v8h-11ZM10 12v2${open ? 'M7 9V6a3 3 0 0 1 5.8-1' : 'M7 9V6a3 3 0 0 1 6 0v3'}`} />
+  </Icon>
+)
+export const RenewIcon = () => (
+  <Icon>
+    <path d="M16.5 8.5A6.8 6.8 0 0 0 4 7M3.5 11.5A6.8 6.8 0 0 0 16 13M4 3v4h4M16 17v-4h-4" />
+  </Icon>
+)
+export const BinIcon = () => (
+  <Icon>
+    <path d="M3.5 5.5h13M7.5 5.5v-2h5v2M5 5.5l.8 11.5h8.4L15 5.5M8.3 8.8v5M11.7 8.8v5" />
+  </Icon>
+)
 export const AlertIcon = () => (
   <Icon>
     <path d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM10 6.3v4.5M10 13.6v.1" />

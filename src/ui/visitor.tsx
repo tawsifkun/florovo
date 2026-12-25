@@ -4,11 +4,12 @@ import { cleanText } from '../../shared/rules'
 import { api, ApiError, messageOf } from '../api'
 import { t } from '../lang'
 import { Choices, Field, focusFirstProblem, Primary, Quiet, refusal, Tabs, Title, Trouble } from './bits'
-import { BackIcon, EggMark, ShuffleIcon } from './icons'
+import { BackIcon, EggMark, PinIcon, PlusIcon, ShuffleIcon } from './icons'
 import { go, Link } from './router'
 import { play } from '../sound'
 import { anySpot, useShower, useStage } from './stage'
 import { myGardens, useDraft } from './store'
+import { SupportNote } from './support'
 import { huntDay } from './words'
 
 type Tab = 'pattern' | 'base' | 'mark'
@@ -81,8 +82,13 @@ export function Visitor({ view, step, refresh }: VisitorProps) {
           <Link to="/new" class="primary">
             {myGardens().length ? t.makeAnotherGarden : t.makeYourOwn}
           </Link>
-          {taking && <Quiet onClick={() => go(path, 'paint')}>{t.hideAnother(left)}</Quiet>}
+          {taking && (
+            <Quiet icon={<PlusIcon />} onClick={() => go(path, 'paint')}>
+              {t.hideAnother(left)}
+            </Quiet>
+          )}
         </div>
+        <SupportNote />
       </div>
     )
   }
@@ -160,7 +166,7 @@ export function Visitor({ view, step, refresh }: VisitorProps) {
 }
 
 const BackButton = () => (
-  <Quiet icon={<BackIcon />} onClick={() => history.back()}>
+  <Quiet class="back" icon={<BackIcon />} onClick={() => history.back()}>
     {t.back}
   </Quiet>
 )
@@ -348,13 +354,15 @@ function Hide({ view, draft, refresh, onRefused, onHidden }: HideProps) {
             : t.noSceneSpot}
       </p>
       <Trouble>{error}</Trouble>
-      <div class="row">
+      <div class="row first">
         <Primary disabled={!spot} busy={busy} onClick={() => void hide()}>
           {busy ? t.hiding : t.hideHere}
         </Primary>
-        <Quiet onClick={() => void pickForMe()}>{t.pickSpot}</Quiet>
+        <Quiet icon={<PinIcon />} onClick={() => void pickForMe()}>
+          {t.pickSpot}
+        </Quiet>
+        <BackButton />
       </div>
-      <BackButton />
     </div>
   )
 }

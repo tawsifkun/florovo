@@ -50,6 +50,7 @@ npm run dev
 | `npm run dev:api` | API and local database for `npm run dev` |
 | `npm test` | Rules, wording and API tests |
 | `npm run build` | Check types and build for production |
+| `npm run reviews` | Print the reviews people left (add `-- --local` for this computer’s) |
 | `npm run deploy` | Build and publish to Cloudflare |
 
 ## Project layout
@@ -74,6 +75,7 @@ docs/       Product and design notes
 - Egg positions, names and notes stay on the server until the hunt opens, and then go only to the garden's owner.
 - Owner keys and access codes are stored as hashes. The database never holds the originals.
 - Rate limits use hashed addresses with a salt that changes every day.
+- Reviews are private. They are stored for the maker to read, and the site has no way to show them.
 - There are no ads and no tracking.
 - A garden is deleted 60 days after its hunt opens, or whenever its owner deletes it.
 
@@ -81,8 +83,9 @@ docs/       Product and design notes
 
 The Worker needs a Cloudflare account and a D1 database. Create one with `npx wrangler d1 create <name>`, put its name and id in `wrangler.jsonc`, then run `npm run deploy`. Tables are created on the first request.
 
-Two things to update by hand:
+Three things to update by hand:
 
+- Put the donation page's address in `src/config.ts`. Until then the Donate button says that donations open soon.
 - Once the site has a domain, use full addresses for `og:url`, `og:image` and `twitter:image` in `index.html`.
 - Hunt dates live in `HOLIDAYS` in `shared/garden.ts`. The tests use Easter 2027, so add new dates after it passes.
 

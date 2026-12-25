@@ -34,6 +34,16 @@ const STATEMENTS = [
   )`,
   // Which language a garden was made in, for its link preview. English gardens have no row.
   'CREATE TABLE IF NOT EXISTS languages (garden_id TEXT PRIMARY KEY, lang TEXT NOT NULL)',
+  // What people thought of the site. Read them with `npm run reviews`; the site itself never shows them.
+  `CREATE TABLE IF NOT EXISTS reviews (
+    id TEXT PRIMARY KEY,
+    page TEXT NOT NULL,
+    rating INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    message TEXT NOT NULL,
+    lang TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
   'CREATE TABLE IF NOT EXISTS hits (bucket TEXT PRIMARY KEY, n INTEGER NOT NULL, expires INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS hits_by_expiry ON hits (expires)',
   'CREATE TABLE IF NOT EXISTS salts (day INTEGER PRIMARY KEY, salt TEXT NOT NULL)',

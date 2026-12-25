@@ -81,6 +81,26 @@ const en = {
   help,
   support: `Support ${SITE}`,
 
+  // Donations and reviews
+  personal: 'This is a personal project',
+  personalBody: `There’s no company behind ${SITE}, just me. If it made you smile, a donation or a review would help the most.`,
+  donate: 'Donate',
+  donateSoon: 'Donations open soon',
+  donateSoonBody: 'There’s no way to donate just yet. Until there is, a review helps a lot, and so does sharing your garden.',
+  leaveReview: 'Leave a review',
+  reviewTitle: `How was ${SITE}?`,
+  yourRating: 'Your rating',
+  outOfFive: (n: number) => `${n} out of 5`,
+  ratings: ['Not for me', 'It was okay', 'Nice', 'Really good', 'Loved it'] as [string, string, string, string, string],
+  ratingMissing: 'Tap an egg to say how much you liked it.',
+  reviewText: 'What did you think? (optional)',
+  reviewName: 'Your name (optional)',
+  reviewHint: `Only the person who made ${SITE} reads this. It isn’t shown on the site.`,
+  sendReview: 'Send review',
+  sending: 'Sending…',
+  reviewSent: 'Thank you!',
+  reviewSentBody: 'Your review arrived safely. It really does help.',
+
   // Front page
   hero: ['Your friends hide eggs.', 'You go and find them.'] as [string, string],
   deleted: 'Your garden and everything in it has been deleted.',

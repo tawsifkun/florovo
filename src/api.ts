@@ -1,4 +1,4 @@
-import type { Codes, EggStyle, GardenView, Holiday, Look, Spot } from '../shared/garden'
+import type { Codes, EggStyle, GardenView, Holiday, Look, ReviewPage, Spot } from '../shared/garden'
 import { lang, t } from './lang'
 
 /** `message` is always a sentence that can be shown to the person as it is. */
@@ -51,6 +51,7 @@ export async function call<T>(method: string, path: string, key?: string, body?:
 }
 
 export type NewGarden = { name: string; look: Look; tz: string; holiday: Holiday }
+export type NewReview = { page: ReviewPage; rating: number; name: string; message: string }
 export type NewEgg = { from: string; message: string; style: EggStyle; spot: Spot }
 
 export const api = {
@@ -63,5 +64,6 @@ export const api = {
   codes: (id: string, key: string) => call<Codes>('GET', `/${id}/codes`, key),
   newCodes: (id: string, key: string) => call<Codes>('POST', `/${id}/codes`, key, {}),
   visit: (codes: Codes) => call<{ id: string }>('POST', '/visit', undefined, codes, '/api'),
+  review: (review: NewReview) => call<{ ok: true }>('POST', '/reviews', undefined, review, '/api'),
   remove: (id: string, key: string) => call<unknown>('DELETE', `/${id}`, key),
 }

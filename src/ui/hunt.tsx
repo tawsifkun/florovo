@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Egg } from '../../shared/garden'
 import { t } from '../lang'
 import { Confirm, Paper, Primary, Quiet, Title, Trouble } from './bits'
-import { EggMark } from './icons'
+import { BinIcon, EggMark, HintIcon, NoteIcon } from './icons'
 import { markMoved } from './router'
 import { play } from '../sound'
 import { useShower, useStage } from './stage'
+import { SupportNote } from './support'
 
 type HuntProps = {
   /** Tells one hunt from another, so each is welcomed once. */
@@ -121,6 +122,7 @@ export function Hunt({ id: hunt, eggs: given, title, intro, onFound, onRemove, e
             </>
           )}
           {more && <div class="row">{more}</div>}
+          <SupportNote />
         </div>
       ) : (
         <div class="step" key="hunt">
@@ -133,12 +135,14 @@ export function Hunt({ id: hunt, eggs: given, title, intro, onFound, onRemove, e
             <progress value={found.length} max={eggs.length} aria-label={t.eggsFound} />
           </div>
           <Trouble>{error}</Trouble>
-          <div class="row">
+          <div class={trouble ? 'row' : 'tiles hunting'}>
             {trouble ? (
               <Primary onClick={() => void open(hidden[0]?.id ?? '')}>{t.openAnEgg}</Primary>
             ) : (
               <>
-                <Quiet onClick={() => scene?.hint()}>{t.hint}</Quiet>
+                <Quiet icon={<HintIcon />} onClick={() => scene?.hint()}>
+                  {t.hint}
+                </Quiet>
                 {/* The garden needs a pointer. This is the same hunt for anyone using a keyboard or screen reader. */}
                 <Quiet class="when-focused" onClick={() => void open(hidden[0]?.id ?? '')}>
                   {t.openNext}
@@ -146,7 +150,7 @@ export function Hunt({ id: hunt, eggs: given, title, intro, onFound, onRemove, e
               </>
             )}
             {found.length > 0 && (
-              <Quiet expanded={showNotes} controls="notes" onClick={() => setShowNotes(!showNotes)}>
+              <Quiet icon={<NoteIcon />} expanded={showNotes} controls="notes" onClick={() => setShowNotes(!showNotes)}>
                 {showNotes ? t.hideNotes : `${t.notes} (${found.length})`}
               </Quiet>
             )}
@@ -198,6 +202,7 @@ function Note({ egg, more, onClose, onRemove }: NoteProps) {
             <Confirm
               key={shown.id}
               label={t.removeEgg}
+              icon={<BinIcon />}
               question={t.removeEggAsk}
               yes={t.deleteIt}
               no={t.keepIt}

@@ -103,7 +103,7 @@ export const copyLabel = (copied: boolean, label: string, icon: JSX.Element) =>
   copied ? { children: t.copied, icon: <CheckIcon /> } : { children: label, icon }
 
 /** A quiet action that asks again, in place, before doing something that can't be undone. */
-export function Confirm(props: { label: string; question: string; yes: string; no: string; onYes: () => Promise<void> }) {
+export function Confirm(props: { label: string; icon?: JSX.Element; question: string; yes: string; no: string; onYes: () => Promise<void> }) {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const question = useRef<HTMLParagraphElement>(null)
@@ -124,7 +124,7 @@ export function Confirm(props: { label: string; question: string; yes: string; n
           <div class="row">
             <Quiet
               busy={busy}
-              class="strong"
+              class="danger"
               onClick={async () => {
                 setBusy(true)
                 await props.onYes()
@@ -137,7 +137,9 @@ export function Confirm(props: { label: string; question: string; yes: string; n
           </div>
         </>
       ) : (
-        <Quiet onClick={() => setAsking(true)}>{props.label}</Quiet>
+        <Quiet icon={props.icon} onClick={() => setAsking(true)}>
+          {props.label}
+        </Quiet>
       )}
     </div>
   )
@@ -274,8 +276,9 @@ type FieldProps = {
   enterKeyHint?: 'done' | 'next'
   /** A code, not a word: phones shouldn't correct it. */
   code?: boolean
+  optional?: boolean
 }
-export function Field({ label, value, onChange, max, error, hint, lines, code, autoComplete = 'off', enterKeyHint }: FieldProps) {
+export function Field({ label, value, onChange, max, error, hint, lines, code, optional, autoComplete = 'off', enterKeyHint }: FieldProps) {
   const id = useId()
   const left = max - value.length
   const near = left <= Math.max(8, max * 0.2)
@@ -286,7 +289,7 @@ export function Field({ label, value, onChange, max, error, hint, lines, code, a
     maxLength: max,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': about,
-    'aria-required': true,
+    'aria-required': optional ? undefined : true,
     autoComplete,
     enterKeyHint,
     ...(code && { autoCapitalize: 'characters' as const, autoCorrect: 'off', spellcheck: false, class: 'code' }),

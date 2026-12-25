@@ -61,6 +61,11 @@
   --on-ink: #fffaf0;
   --line: color-mix(in srgb, var(--ink) 62%, transparent);
   --field: rgb(255 255 255 / 0.36);
+  /* Everyday buttons: a thick little slab with a lower edge that goes down when pressed */
+  --slab: #fffaf0;
+  --slab-over: #ffffff;
+  --slab-edge: #cdb994;
+  --slab-ink: #2b2118;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --serif: 'Young Serif', 'Young Serif Stand-in', Georgia, serif;
   --gutter: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
@@ -81,6 +86,10 @@
   --soft: #e4dfd6;
   --on-ink: #1c2948;
   --field: rgb(12 20 44 / 0.34);
+  --slab: #283661;
+  --slab-over: #314173;
+  --slab-edge: #141d3b;
+  --slab-ink: #f6f0e2;
   color-scheme: dark;
 }
 
@@ -256,7 +265,7 @@ header {
 .tools {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .lang {
   position: relative;
@@ -264,8 +273,10 @@ header {
   place-items: center;
   width: 44px;
   height: 44px;
-  margin-inline-end: -8px;
   border-radius: 50%;
+  background: var(--slab);
+  box-shadow: 0 3px 0 var(--slab-edge);
+  color: var(--slab-ink);
   font-weight: 600;
   font-size: 0.9375rem;
   text-transform: uppercase;
@@ -291,11 +302,20 @@ header {
   width: 44px;
   height: 44px;
   border-radius: 50%;
+  background: var(--slab);
+  box-shadow: 0 3px 0 var(--slab-edge);
+  color: var(--slab-ink);
   pointer-events: auto;
-  transition: transform 140ms var(--ease);
+  transition:
+    transform 140ms var(--ease),
+    box-shadow 140ms var(--ease);
 }
 .sound:active {
-  transform: scale(0.92);
+  box-shadow: 0 0 0 var(--slab-edge);
+  transform: translateY(3px);
+}
+.tools .quiet {
+  padding-inline: 16px;
 }
 main {
   position: fixed;
@@ -337,11 +357,7 @@ main :is(a, button, label, input, textarea) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 22px;
-}
-
-.row.close {
-  column-gap: 16px;
+  gap: 12px 10px;
 }
 
 /* Buttons */
@@ -366,12 +382,16 @@ main :is(a, button, label, input, textarea) {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  box-shadow: 0 var(--lift) 0 var(--edge);
+  text-decoration: none;
   transition:
     transform 140ms var(--ease),
-    background-color 160ms var(--ease),
-    text-decoration-color 160ms var(--ease);
+    box-shadow 140ms var(--ease),
+    background-color 160ms var(--ease);
 }
 .primary {
+  --lift: 4px;
+  --edge: #c08a08;
   min-height: 52px;
   padding: 12px 26px;
   border-radius: 26px;
@@ -379,33 +399,94 @@ main :is(a, button, label, input, textarea) {
   color: var(--cocoa);
   font-weight: 600;
   line-height: 1.25;
-  text-decoration: none;
 }
 .primary:disabled {
+  --lift: 0px;
   background: color-mix(in srgb, var(--yolk) 30%, transparent);
   color: var(--ink);
   cursor: not-allowed;
 }
 .quiet {
+  --lift: 3px;
+  --edge: var(--slab-edge);
   min-height: 44px;
-  font-weight: 500;
+  padding: 9px 18px;
+  border-radius: 22px;
+  background: var(--slab);
+  color: var(--slab-ink);
+  font-weight: 600;
+  line-height: 1.25;
   text-align: start;
-  text-decoration: underline 1.5px;
-  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
-  text-underline-offset: 5px;
   pointer-events: auto;
 }
-.quiet.strong {
-  font-weight: 700;
+.quiet:has(> .icon) {
+  padding-inline-start: 14px;
 }
 .quiet[aria-expanded='true'] {
-  text-decoration-color: currentColor;
+  --edge: var(--slab-ink);
+  background: var(--slab-ink);
+  color: var(--slab);
 }
-[aria-disabled='true'] {
-  cursor: progress;
+.quiet.danger {
+  --edge: #7d2718;
+  background: #b23c28;
+  color: #fffaf0;
+}
+.heart .icon {
+  fill: #e2674d;
+  stroke: #e2674d;
+}
+/* Several equal things to do: a picture over a word */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px 8px;
+}
+.tiles:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tiles:not(.hunting) > :last-child:nth-child(5) {
+  grid-column: span 2;
+}
+/* During the hunt, one row with as many as there are */
+.tiles.hunting {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.tiles.hunting > * {
+  grid-column: auto;
+}
+.tiles .quiet {
+  flex-direction: column;
+  gap: 5px;
+  min-height: 64px;
+  padding: 9px 4px 8px;
+  border-radius: 16px;
+  font-size: 0.875rem;
+  line-height: 1.15;
+  text-align: center;
+}
+.step > .primary,
+.note .paper-in > .primary {
+  width: 100%;
+}
+.row > .primary,
+.row.even > * {
+  flex: 1 1 auto;
+}
+.row.even > .quiet {
+  min-height: 52px;
+  border-radius: 26px;
+}
+.row.first > .primary {
+  flex-basis: 100%;
 }
 .primary:not(:disabled):active,
-.quiet:active,
+.quiet:active {
+  box-shadow: 0 0 0 var(--edge);
+  transform: translateY(var(--lift));
+}
 .round:active,
 [role='tab']:active,
 .choices label:active,
@@ -586,15 +667,43 @@ legend:not(.hidden) {
   border-radius: 12px;
   font-size: 0.875rem;
 }
+/* The arrow alone, so it stays on the same line as what it goes back from */
+@media (max-width: 440px) {
+  .back {
+    width: 44px;
+  }
+  .back.back:has(> .icon) {
+    padding: 0;
+  }
+  .back span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 @media (max-width: 350px) {
   .choices.drawn label {
     font-size: 0.75rem;
+    letter-spacing: -0.03em;
   }
   .tools {
-    gap: 2px;
+    gap: 5px;
+  }
+  .lang,
+  .sound {
+    width: 38px;
+  }
+  .lang,
+  .sound,
+  .tools .quiet {
+    height: 38px;
+    min-height: 38px;
   }
   .tools .quiet {
-    font-size: 0.9375rem;
+    padding-inline: 10px;
+    font-size: 0.8125rem;
     white-space: nowrap;
   }
 }
@@ -697,14 +806,118 @@ textarea:focus-visible {
   display: contents;
 }
 
-/* Garden owner */
+/* Garden owner: one sheet of paper with a row for each option */
 .drawer {
   display: grid;
-  justify-items: start;
-  gap: 2px;
+  margin-top: 14px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.drawer > * + * {
+  border-top: 1px solid rgb(43 33 24 / 0.14);
+}
+.drawer > .quiet,
+.drawer .confirm > .quiet {
+  --lift: 0px;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 16px;
+  border-radius: 0;
+  background: none;
+}
+.drawer > .quiet:active,
+.drawer .confirm > .quiet:active {
+  background: rgb(43 33 24 / 0.09);
+}
+.drawer :focus-visible {
+  outline-offset: -3px;
+}
+.drawer .confirm:has(p) {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px 18px;
 }
 .confirm p {
   max-width: 40ch;
+}
+.confirm p + .row {
+  margin-top: 10px;
+}
+.drawer .confirm p + .row {
+  margin-top: 0;
+}
+
+/* Donations and reviews */
+.support {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 18px 18px 22px;
+  border-radius: 16px;
+}
+.support h2 {
+  font-size: 1.1875rem;
+}
+.support .row {
+  margin-top: 6px;
+}
+.rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.rating label:first-child {
+  margin-inline-start: -6px;
+}
+.rating label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 56px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 140ms var(--ease);
+}
+.rating label:active {
+  transform: scale(0.94);
+}
+.rating label:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+}
+.rating input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.rating .egg {
+  filter: grayscale(1);
+  opacity: 0.36;
+  transform: scale(0.88);
+  transition:
+    filter 180ms var(--ease),
+    opacity 180ms var(--ease),
+    transform 180ms var(--ease);
+}
+.rating [data-on] .egg {
+  filter: none;
+  opacity: 1;
+  transform: none;
+}
+.rating > .strong {
+  flex-basis: 100%;
+  min-height: 1.5em;
+}
+/* The whole note has room beside the garden, not above it. */
+.support.wide {
+  display: none;
 }
 
 /* Codes */
@@ -853,21 +1066,43 @@ progress::-moz-progress-bar {
   transition-duration: 260ms;
 }
 
-/* Paper: the note and the help sheet. Always light, whatever the sky. */
-.paper {
+/* Paper: the note, the sheets and the cards. Always light, whatever the sky. */
+.paper,
+.drawer,
+.support {
   --ink: #2b2118;
   --soft: #52412f;
   --on-ink: #fffaf0;
   --field: transparent;
+  --slab: #f4e8d0;
+  --slab-over: #f8efdd;
+  --slab-edge: #d3bf99;
+  --slab-ink: #2b2118;
   color-scheme: light;
+  background: var(--paper);
   color: var(--ink);
+}
+.drawer,
+.support {
+  box-shadow:
+    0 1px 2px rgb(43 33 24 / 0.1),
+    0 10px 24px -10px rgb(43 33 24 / 0.32);
+}
+/* On paper already, so only a line sets it apart */
+.paper .support {
+  margin-top: 24px;
+  padding: 20px 0 4px;
+  border-top: 1px solid rgb(43 33 24 / 0.16);
+  border-radius: 0;
+  box-shadow: none;
+}
+.paper {
   width: min(100% - 32px, 440px);
   max-width: none;
   max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   padding: 0;
   border: 0;
   border-radius: 6px;
-  background: var(--paper);
   box-shadow:
     0 2px 4px rgb(43 33 24 / 0.1),
     0 22px 48px -12px rgb(43 33 24 / 0.36);
@@ -916,20 +1151,20 @@ progress::-moz-progress-bar {
   border-radius: 50%;
   transition: transform 140ms var(--ease);
 }
+.help .paper-in > .step {
+  margin-top: 14px;
+}
 .help h3 {
   margin-top: 20px;
   font-size: 1rem;
   font-weight: 600;
 }
-.help p {
+.help .paper-in > p {
   margin-top: 4px;
   color: var(--soft);
 }
-.help .paper-top + p {
+.help .paper-in > .paper-top + p {
   margin-top: 12px;
-}
-.help a {
-  color: inherit;
 }
 .note .paper-in {
   display: grid;
@@ -1035,8 +1270,15 @@ progress::-moz-progress-bar {
   .primary:not(:disabled):hover {
     background: #ffc832;
   }
-  .quiet:hover {
-    text-decoration-color: currentColor;
+  .quiet:not(.danger, [aria-expanded='true']):hover {
+    background: var(--slab-over);
+  }
+  .quiet.danger:hover {
+    background: #c2452f;
+  }
+  .drawer > .quiet:not([aria-expanded='true']):hover,
+  .drawer .confirm > .quiet:not(.danger):hover {
+    background: rgb(43 33 24 / 0.05);
   }
   [role='tab']:hover {
     color: var(--ink);
@@ -1083,6 +1325,19 @@ progress::-moz-progress-bar {
   .choices.strip {
     margin-inline: -4px;
     padding-inline: 4px;
+  }
+}
+@media (min-width: 900px) and (min-height: 700px) {
+  .support.wide {
+    display: grid;
+  }
+  .tiles.fit {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+  .narrow {
+    display: none;
   }
 }
 @media (min-width: 900px) {

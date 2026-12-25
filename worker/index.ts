@@ -1,5 +1,5 @@
-import { DEFAULT_LOOK, LIMITS, readMine, writeMine } from '../shared/garden.ts'
-import type { Egg, EggStyle, GardenView, Look } from '../shared/garden.ts'
+import { DEFAULT_LOOK, LIMITS, readMine, REVIEW_PAGES, writeMine } from '../shared/garden.ts'
+import type { Egg, EggStyle, GardenView, Look, ReviewPage } from '../shared/garden.ts'
 import { cleanText, isHoliday, opensAt, parseLook, parseSpot, parseStyle, textProblem, tidyCode } from '../shared/rules.ts'
 import { mayVisit, openWithCodes, ownerCodes } from './codes.ts'
 import { findGarden } from './gardens.ts'
@@ -82,10 +82,10 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
   return body as Record<string, unknown>
 }
 
-/** Cleans a piece of typed text and refuses it if it's empty or unkind. */
-function readText(value: unknown, max: number, missing: ProblemName, keepLines = false): string {
+/** Cleans a piece of typed text and refuses it if it's unkind, or empty when `missing` says what should be there. */
+function readText(value: unknown, max: number, missing?: ProblemName, keepLines = false): string {
   const text = cleanText(value, max, keepLines)
-  if (!text) throw new Problem(400, missing, 'bad_text')
+  if (!text && missing) throw new Problem(400, missing, 'bad_text')
   const problem = textProblem(text)
   if (problem) throw new Problem(400, problem, 'bad_text')
   return text
@@ -388,10 +388,27 @@ async function deleteGarden(request: Request, env: Env, id: string): Promise<Res
   return remember(setCookies(json({ ok: true }), id, '', garden.opens_at), request, garden, false)
 }
 
+async function leaveReview(request: Request, env: Env): Promise<Response> {
+  const body = await readBody(request)
+  const page = body.page as ReviewPage
+  if (!REVIEW_PAGES.includes(page)) throw new Problem(400, 'badBody', 'bad_request')
+  const rating = body.rating as number
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Problem(400, 'rating', 'bad_rating')
+  const name = readText(body.name, LIMITS.from)
+  const message = readText(body.message, LIMITS.review, undefined, true)
+  const now = Date.now()
+  if (!(await take(request, env, now, [{ name: 'review', limit: 5, window: DAY }]))) throw new Problem(429, 'manyReviews', 'slow_down')
+  await env.DB.prepare('INSERT INTO reviews (id, page, rating, name, message, lang, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(randomId(12), page, rating, name, message, langOf(request), now)
+    .run()
+  return json({ ok: true }, 201)
+}
+
 type Handler = (request: Request, env: Env, id: string, eggId: string) => Promise<Response>
 const ROUTES: { path: RegExp; methods: Record<string, Handler> }[] = [
   { path: /^\/api\/gardens$/, methods: { POST: createGarden } },
   { path: /^\/api\/visit$/, methods: { POST: visitWithCodes } },
+  { path: /^\/api\/reviews$/, methods: { POST: leaveReview } },
   {
     path: /^\/api\/gardens\/([a-z0-9-]+)\/codes$/,
     methods: { GET: (request, env, id) => showCodes(request, env, id, false), POST: (request, env, id) => showCodes(request, env, id, true) },

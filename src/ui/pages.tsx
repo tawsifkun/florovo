@@ -5,12 +5,13 @@ import { api, messageOf } from '../api'
 import { lang, t } from '../lang'
 import { type Choice, Choices, Field, focusFirstProblem, Primary, Quiet, refusal, Tabs, Title, Trouble } from './bits'
 import { Hunt } from './hunt'
-import { BackIcon, BowlMark, GLAZES, ShuffleIcon } from './icons'
+import { BackIcon, BowlMark, GLAZES, HeartIcon, KeyIcon, PlusIcon, SearchIcon, ShuffleIcon } from './icons'
 import { go, Link } from './router'
 import { sampleEggs } from './samples'
 import { play } from '../sound'
 import { firstTime, useLook, useStage } from './stage'
 import { myGardens, saveGarden, useDraft } from './store'
+import { openSupport, SupportNote } from './support'
 
 /** The main button: into the garden someone already has, or on to making their first. */
 function MyGarden() {
@@ -55,33 +56,33 @@ export function Home({ step }: { step: string }) {
           ? t.welcome(mine.length)
           : t.pitch}
       </p>
-      <div class="row">
-        <MyGarden />
-        {mine.length ? (
-          <Link to="/new" class="quiet">
-            {t.makeAnother}
-          </Link>
-        ) : (
-          <Link to="/try" class="quiet">
-            {t.tryFirst}
-          </Link>
-        )}
-      </div>
+      <MyGarden />
       {mine.slice(1).map((garden) => (
         <Link key={garden.id} to={`/g/${garden.id}`} class="quiet">
           {t.goTo(garden.name)}
         </Link>
       ))}
-      <div class="row">
+      <div class="tiles fit">
         {mine.length > 0 && (
-          <Link to="/try" class="quiet">
-            {t.tryHunt}
+          <Link to="/new" class="quiet">
+            <PlusIcon />
+            {t.makeAnother}
           </Link>
         )}
+        <Link to="/try" class="quiet">
+          <SearchIcon />
+          {mine.length ? t.tryHunt : t.tryFirst}
+        </Link>
         <Link to="/visit" class="quiet">
+          <KeyIcon />
           {t.haveCodes}
         </Link>
+        {/* On a phone the whole note would cover the garden, so there it is behind this button. */}
+        <Quiet icon={<HeartIcon />} class="heart narrow" onClick={() => openSupport()}>
+          {t.support}
+        </Quiet>
       </div>
+      <SupportNote class="wide" />
     </div>
   )
 }
@@ -263,7 +264,7 @@ export function Create({ step }: { step: string }) {
         <Primary type="submit" busy={busy}>
           {busy ? t.making : t.makeMine}
         </Primary>
-        <Quiet icon={<BackIcon />} onClick={() => history.back()}>
+        <Quiet class="back" icon={<BackIcon />} onClick={() => history.back()}>
           {t.back}
         </Quiet>
       </div>

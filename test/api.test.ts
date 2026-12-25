@@ -578,3 +578,43 @@ describe('other languages', () => {
     assert.ok(html.includes(`property="og:url" content="${ORIGIN}/pt"`))
   })
 })
+
+describe('reviews', () => {
+  const review = { page: 'easter', rating: 5, name: 'Zoe', message: 'The rabbit!' }
+  const send = (extra: object = {}, options: Options = {}) => call('POST', '/api/reviews', { body: { ...review, ...extra }, ...options })
+  const saved = (name: string) => db.prepare('SELECT * FROM reviews WHERE name = ?').bind(name).first()
+
+  test('are kept with the page and language they came from', async () => {
+    const { status, data } = await send({}, { headers: { 'Accept-Language': 'pt' } })
+    assert.equal(status, 201)
+    assert.deepEqual(data, { ok: true })
+    const { id, created_at, ...row } = (await saved('Zoe'))!
+    assert.ok(id && Math.abs(Date.now() - Number(created_at)) < 60_000)
+    assert.deepEqual(row, { ...review, lang: 'pt' })
+    assert.equal((await send({ page: 'newyear', name: 'Newyear' })).status, 201)
+  })
+
+  test('need only a rating', async () => {
+    assert.equal((await send({ name: '', message: undefined, rating: 1 })).status, 201)
+    for (const rating of [0, 6, 2.5, '5', null, undefined]) {
+      const { status, data } = await send({ rating })
+      assert.equal(status, 400, String(rating))
+      assert.equal(data.code, 'bad_rating')
+    }
+    assert.equal((await send({ page: 'other' })).status, 400)
+  })
+
+  test('take no links or cruelty, and are cut to length', async () => {
+    assert.equal((await send({ message: 'see www.spam.example' })).data.code, 'bad_text')
+    assert.equal((await send({ name: 'kys' })).data.code, 'bad_text')
+    await send({ name: 'Long', message: 'a'.repeat(2000) })
+    assert.equal(String((await saved('Long'))!.message).length, LIMITS.review)
+  })
+
+  test('can’t be read from the site, and one connection can send only a few', async () => {
+    assert.equal((await call('GET', '/api/reviews')).status, 405)
+    const ip = newIp()
+    for (let i = 0; i < 5; i++) assert.equal((await send({}, { ip })).status, 201)
+    assert.equal((await send({}, { ip })).status, 429)
+  })
+})
