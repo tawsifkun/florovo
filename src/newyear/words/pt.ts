@@ -242,7 +242,7 @@ const pt: TownWords = {
   opensWithCodes: 'Esta cidadezinha abre com códigos',
   openTown: 'Abrir a cidadezinha',
 
-  example: 'Uma meia-noite de exemplo',
+  example: 'Uma meia\u2060-\u2060noite de exemplo',
   exampleBody: 'Oito amigos inventados mandaram algo para Maya. Veja o show como se fosse para você.',
   exampleName: 'Maya',
   exampleEnd: 'Esses amigos eram inventados',
