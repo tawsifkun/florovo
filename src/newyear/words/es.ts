@@ -124,7 +124,7 @@ const es: TownWords = {
     sky(counts) + counts.capsule === 0 ? '¿Borrar este pueblito? No lo podrás recuperar.' : '¿Borrar este pueblito con todo lo que te mandaron? No lo podrás recuperar.',
 
   // "Año Nuevo" stays together when the line breaks.
-  happyNewYear: (name) => `¡Feliz Año\u00A0Nuevo, ${name}!`,
+  happyNewYear: (name) => `¡Feliz\u00A0Año\u00A0Nuevo, ${name}!`,
   wishesWaiting: (n) =>
     n === 0 ? 'Nadie mandó nada antes de la medianoche. Aun así, el cielo tiene algo para ti.' : n === 1 ? 'Te espera un deseo.' : `Te esperan ${n} deseos.`,
   lasts: (minutes) => `El show dura más o menos ${minutes === 1 ? 'un minuto' : `${minutes} minutos`}. Sube el volumen.`,

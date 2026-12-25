@@ -158,7 +158,7 @@ const en = {
     counts.firework + counts.lantern + counts.capsule === 0 ? 'Delete this town? You can’t get it back.' : 'Delete this town and everything your friends sent? You can’t get it back.',
 
   // The owner, at midnight and after
-  happyNewYear: (name: string) => `Happy New Year, ${name}`,
+  happyNewYear: (name: string) => `Happy\u00A0New\u00A0Year, ${name}`,
   wishesWaiting: (n: number) =>
     n === 0 ? 'Nobody sent one before midnight. The sky still has something for you.' : n === 1 ? 'One wish is waiting.' : `${n} wishes are waiting.`,
   /** `minutes` is at least 1. */
