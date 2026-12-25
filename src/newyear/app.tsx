@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks'
 import { SITE } from '../../shared/garden'
 import { isLang, LANGS } from '../../shared/lang'
+import { TOWN_SUPPORT_URL } from '../config'
 import { lang, t, useLang } from '../lang'
 import { setSound, soundOn } from '../sound'
 import { Help } from '../ui/help'
@@ -120,7 +121,7 @@ export function App() {
       <NamesLayer />
       <ShowLayer />
       <Help open={help} onClose={() => setHelp(false)} />
-      <SupportSheet page="newyear" mark={ratingMark} />
+      <SupportSheet page="newyear" mark={ratingMark} donate={TOWN_SUPPORT_URL} />
     </StageContext.Provider>
   )
 }

@@ -55,7 +55,7 @@ export function SupportButton({ corner }: { corner?: boolean }) {
 const LEAST = AMOUNTS[0]
 
 /** Pick an amount, then pay it at Gumroad's checkout, which opens with that amount filled in. */
-function Donate() {
+function Donate({ url }: { url: string }) {
   const [pick, setPick] = useState('5')
   const [custom, setCustom] = useState('')
   const [checked, setChecked] = useState(false)
@@ -102,7 +102,7 @@ function Donate() {
         />
       )}
       {enough ? (
-        <a class="primary" href={`${SUPPORT_URL}?wanted=true&price=${amount}`} target="_blank" rel="noreferrer">
+        <a class="primary" href={`${url}?wanted=true&price=${amount}`} target="_blank" rel="noreferrer">
           <HeartIcon />
           <span>{t.donateAmount(amount)}</span>
         </a>
@@ -160,7 +160,7 @@ function Rating({ value, onChange, mark }: { value: number; onChange: (value: nu
 const EMPTY = { rating: 0, name: '', message: '' }
 
 /** One sheet for the two buttons, the amounts, the review and its thanks. Drawn once, at the root of the page. */
-export function SupportSheet({ page, mark = eggMark }: { page: ReviewPage; mark?: Mark }) {
+export function SupportSheet({ page, mark = eggMark, donate = SUPPORT_URL }: { page: ReviewPage; mark?: Mark; /** The product to pay for. */ donate?: string }) {
   const [open, setOpen] = useState(false)
   const [sheet, setSheet] = useState<Sheet>('note')
   const [review, setReview] = useState(EMPTY)
@@ -216,7 +216,7 @@ export function SupportSheet({ page, mark = eggMark }: { page: ReviewPage; mark?
     <Paper open={open} onClose={() => setOpen(false)} label={titles[sheet]} class="help">
       <div ref={box} class="step">
         {sheet === 'note' && <SupportButtons />}
-        {sheet === 'donate' && <Donate />}
+        {sheet === 'donate' && <Donate url={donate} />}
         {sheet === 'soon' && (
           <>
             <p>{t.donateSoonBody}</p>

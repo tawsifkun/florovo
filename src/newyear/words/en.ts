@@ -323,6 +323,7 @@ const en = {
     noAnswer: 'The town didn’t answer properly. Try again in a moment.',
     helpStart: 'You make a town and share its link. Friends send fireworks, each with a wish inside. At midnight on New Year’s Eve they go up one by one, and you read every wish as it opens.',
     help,
+    donateBody: 'Any amount helps. To say thank you, I’ll give you eight New Year wallpapers of these little towns, for your phone and computer.',
     donateSoonBody: 'There’s no way to donate just yet. Until there is, a review helps a lot, and so does sharing your town.',
     smile: 'I hope my dumb little project put a little smile on your face, with all these fireworks and wishes from your friends and family.',
     ratingMissing: 'Tap a firework to say how much you liked it.',

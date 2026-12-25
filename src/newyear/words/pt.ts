@@ -293,6 +293,7 @@ const pt: TownWords = {
       ['Quanto tempo dura uma cidadezinha?', `Cada cidadezinha e tudo o que há nela são apagados ${TOWN_LIMITS.keepDays} dias depois da meia-noite. Se houver uma previsão enterrada, ela fica até ${TOWN_LIMITS.keepDays} dias depois de ${CAPSULES_OPEN}. Você pode apagar a sua antes.`],
       ['E se alguém escrever algo maldoso?', 'Escolha “Tirar este desejo” embaixo dele e ele some para sempre. Você também pode parar de receber quando quiser.'],
     ],
+    donateBody: 'Qualquer valor ajuda. Para agradecer, você ganha oito papéis de parede de Ano-Novo com estas cidadezinhas, para o celular e o computador.',
     donateSoonBody: 'Ainda não dá para doar. Enquanto isso, uma avaliação ajuda muito, e compartilhar sua cidadezinha também.',
     smile: 'Espero que meu projetinho bobo tenha feito você sorrir, com todos esses fogos e desejos dos seus amigos e da sua família.',
     ratingMissing: 'Toque em um dos fogos para dizer quanto você gostou.',

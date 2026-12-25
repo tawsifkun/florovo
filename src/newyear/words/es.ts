@@ -295,6 +295,7 @@ const es: TownWords = {
       ['¿Cuánto dura un pueblito?', `Cada pueblito se borra con todo lo que tiene ${TOWN_LIMITS.keepDays} días después de la medianoche. Si hay una predicción enterrada, se queda hasta ${TOWN_LIMITS.keepDays} días después del ${CAPSULES_OPEN}. Puedes borrar el tuyo antes.`],
       ['¿Y si alguien escribe algo hiriente?', 'Elige “Quitar este deseo” debajo de lo que escribió y se borra para siempre. También puedes dejar de recibir más cuando quieras.'],
     ],
+    donateBody: 'Cualquier monto ayuda. Para darte las gracias, te regalo ocho fondos de pantalla de Año Nuevo con estos pueblitos, para tu teléfono y tu computadora.',
     donateSoonBody: 'Todavía no se puede donar. Mientras tanto, una reseña ayuda mucho, y compartir tu pueblito también.',
     smile: 'Ojalá mi proyectito tonto te haya sacado una sonrisa, con todos estos fuegos artificiales y deseos de tus amigos y tu familia.',
     ratingMissing: 'Toca un fuego artificial para decir cuánto te gustó.',
