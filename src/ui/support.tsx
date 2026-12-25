@@ -1,3 +1,4 @@
+import type { JSX } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { type EggStyle, LIMITS, type ReviewPage } from '../../shared/garden'
 import { cleanText } from '../../shared/rules'
@@ -54,12 +55,16 @@ const EGGS: EggStyle[] = [
   { pattern: 'hearts', base: 'rose', mark: 'berry' },
 ]
 
-function Rating({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+/** Draws the mark for a place in the rating, from 0. */
+type Mark = (at: number) => JSX.Element
+const eggMark: Mark = (at) => <EggMark style={EGGS[at]} size={34} />
+
+function Rating({ value, onChange, mark }: { value: number; onChange: (value: number) => void; mark: Mark }) {
   return (
     <fieldset>
       <legend class="hidden">{t.yourRating}</legend>
       <div class="rating">
-        {EGGS.map((style, at) => (
+        {EGGS.map((_, at) => (
           <label key={at} data-on={at < value ? '' : undefined}>
             <input
               type="radio"
@@ -71,7 +76,7 @@ function Rating({ value, onChange }: { value: number; onChange: (value: number) 
                 onChange(at + 1)
               }}
             />
-            <EggMark style={style} size={34} />
+            {mark(at)}
             <span class="hidden">{`${t.outOfFive(at + 1)}, ${t.ratings[at]}`}</span>
           </label>
         ))}
@@ -86,7 +91,7 @@ function Rating({ value, onChange }: { value: number; onChange: (value: number) 
 const EMPTY = { rating: 0, name: '', message: '' }
 
 /** One sheet for the note, the review and its thanks. Drawn once, at the root of the page. */
-export function SupportSheet({ page }: { page: ReviewPage }) {
+export function SupportSheet({ page, mark = eggMark }: { page: ReviewPage; mark?: Mark }) {
   const [open, setOpen] = useState(false)
   const [sheet, setSheet] = useState<Sheet>('note')
   const [review, setReview] = useState(EMPTY)
@@ -171,7 +176,7 @@ export function SupportSheet({ page }: { page: ReviewPage }) {
               if (!busy) void send()
             }}
           >
-            <Rating value={review.rating} onChange={(rating) => change({ rating })} />
+            <Rating value={review.rating} mark={mark} onChange={(rating) => change({ rating })} />
             <Field
               label={t.reviewText}
               optional
