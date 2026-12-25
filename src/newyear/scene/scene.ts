@@ -288,7 +288,8 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   }
 
   // A gift while it is being chosen.
-  type Held = { kind: 'lantern' | 'capsule'; key: string; model: LanternModel | CapsuleModel; since: number }
+  /** `flat`: it has only two good sides, so it swings to and fro where the others turn right round. */
+  type Held = { kind: 'lantern' | 'capsule'; key: string; flat: boolean; model: LanternModel | CapsuleModel; since: number }
   let chosen: GiftStyle | null = null
   let inHand: Held | undefined
   /** When the previewed firework goes off next, when the last one did, and whether the next is a new choice. */
@@ -475,7 +476,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       g.scale.setScalar(h.scale * Math.max(0.01, grow))
       // A capsule stands on its foot, so half its height goes below the middle.
       g.position.y += (calm ? 0 : Math.sin(clock * 1.5) * 0.016 * h.scale) - (inHand.kind === 'capsule' ? CAPSULE_H * 0.5 * h.scale : 0)
-      g.rotation.set(inHand.kind === 'capsule' ? 0.16 : 0.05, orbit.theta + (calm ? 0.5 : clock * 0.45), calm ? 0 : Math.sin(clock * 1.1) * 0.05)
+      g.rotation.set(inHand.kind === 'capsule' ? 0.16 : 0.05, orbit.theta + (inHand.flat ? (calm ? 0.3 : Math.sin(clock * 0.8) * 0.65) : calm ? 0.5 : clock * 0.45), calm ? 0 : Math.sin(clock * 1.1) * 0.05)
     }
 
     playPreview(now)
@@ -580,7 +581,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       if ('setGlow' in model) model.setGlow(1)
       model.group.traverse((o) => (o.castShadow = o.receiveShadow = false))
       front.add(model.group)
-      inHand = { kind: gift.kind, key: keyOf(gift), model, since }
+      inHand = { kind: gift.kind, key: keyOf(gift), flat: gift.kind === 'lantern' && gift.style.form === 'star', model, since }
     },
     async plant(gift) {
       if (!town) return
