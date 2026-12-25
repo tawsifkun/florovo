@@ -1,22 +1,18 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { EGG_COLOURS, EGG_PATTERNS, type EggColour, type EggStyle, type GardenView, LIMITS, type Spot } from '../../shared/garden'
-import { cleanText, textProblem } from '../../shared/rules'
+import { cleanText } from '../../shared/rules'
 import { api, ApiError, messageOf } from '../api'
-import { Choices, Field, focusFirstProblem, Primary, Quiet, Tabs, Title, Trouble } from './bits'
+import { t } from '../lang'
+import { Choices, Field, focusFirstProblem, Primary, Quiet, refusal, Tabs, Title, Trouble } from './bits'
 import { BackIcon, EggMark, ShuffleIcon } from './icons'
-import { capital } from './pages'
 import { go, Link } from './router'
 import { play } from '../sound'
 import { anySpot, useShower, useStage } from './stage'
 import { myGardens, useDraft } from './store'
-import { eggs, huntDay, whose } from './words'
+import { huntDay } from './words'
 
-const TABS = [
-  { value: 'pattern', label: 'Pattern' },
-  { value: 'base', label: 'Egg colour' },
-  { value: 'mark', label: 'Pattern colour' },
-] as const
-const COLOURS = (Object.keys(EGG_COLOURS) as EggColour[]).map((value) => ({ value, label: capital(value), swatch: EGG_COLOURS[value] }))
+type Tab = 'pattern' | 'base' | 'mark'
+const COLOURS = Object.keys(EGG_COLOURS) as EggColour[]
 
 type Draft = { style: EggStyle; from: string; message: string }
 const FIRST: Draft = { style: { pattern: 'petals', base: 'coral', mark: 'cream' }, from: '', message: '' }
@@ -31,18 +27,18 @@ function repaint(style: EggStyle, part: Partial<EggStyle>): EggStyle {
 function surprise(before: EggStyle): EggStyle {
   const any = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]!
   for (;;) {
-    const style = { pattern: any(EGG_PATTERNS), base: any(COLOURS).value, mark: any(COLOURS).value }
+    const style = { pattern: any(EGG_PATTERNS), base: any(COLOURS), mark: any(COLOURS) }
     if (style.base !== style.mark && style.pattern !== before.pattern && style.base !== before.base) return style
   }
 }
 
 const checkFrom = (from: string) => {
   const text = cleanText(from, LIMITS.from)
-  return text ? (textProblem(text) ?? '') : 'Add your name so they know who the egg is from.'
+  return text ? refusal(text) : t.noName
 }
 const checkMessage = (message: string) => {
   const text = cleanText(message, LIMITS.message, true)
-  return text ? (textProblem(text) ?? '') : 'Write a little note to go inside the egg.'
+  return text ? refusal(text) : t.noNote
 }
 
 type VisitorProps = { view: GardenView; step: string; refresh: () => Promise<void> }
@@ -52,7 +48,7 @@ export function Visitor({ view, step, refresh }: VisitorProps) {
   const [draft, change] = useDraft<Draft>(`egg-${view.id}`, FIRST)
   const [writeError, setWriteError] = useState('')
   const path = `/g/${view.id}`
-  const garden = `${whose(view.name)} garden`
+  const garden = t.gardenOf(view.name)
   const full = view.count >= LIMITS.eggs
   const ready = !checkFrom(draft.from) && !checkMessage(draft.message)
   const at = step === 'hide' && !ready ? 'write' : step
@@ -76,16 +72,16 @@ export function Visitor({ view, step, refresh }: VisitorProps) {
   if (at === 'done') {
     return (
       <div class="step" key="done">
-        <Title>Hidden</Title>
+        <Title>{t.hiddenTitle}</Title>
         <p>
-          {view.name} can’t see it until {huntDay(view.holiday)}. Then your note is there to find.
-          {left === 0 && ' That was your last egg for this garden.'}
+          {t.hiddenBody(view.name, huntDay(view.holiday))}
+          {left === 0 && ` ${t.lastEgg}`}
         </p>
         <div class="row">
           <Link to="/new" class="primary">
-            {myGardens().length ? 'Make another garden' : 'Make your own garden'}
+            {myGardens().length ? t.makeAnotherGarden : t.makeYourOwn}
           </Link>
-          {taking && <Quiet onClick={() => go(path, 'paint')}>{`Hide another (${left} left)`}</Quiet>}
+          {taking && <Quiet onClick={() => go(path, 'paint')}>{t.hideAnother(left)}</Quiet>}
         </div>
       </div>
     )
@@ -93,18 +89,18 @@ export function Visitor({ view, step, refresh }: VisitorProps) {
 
   if (!taking) {
     const why = view.open
-      ? `The hunt has started, so it’s too late to hide an egg. ${view.name} is finding ${view.count === 1 ? 'the one that’s' : 'the ones that are'} there.`
+      ? `${t.tooLate} ${t.isFinding(view.name, view.count)}`
       : view.closed
-        ? `${view.name} has stopped taking new eggs. If you still want to hide one, ask them to open it up again.`
+        ? t.hasStopped(view.name)
         : left === 0 && !full
-          ? `You’ve hidden all ${LIMITS.each} of your eggs here. ${view.name} goes looking on ${huntDay(view.holiday)}.`
-          : `All ${LIMITS.eggs} hiding places are taken, so there’s no room for another egg.`
+          ? t.allYours(view.name, huntDay(view.holiday))
+          : t.noRoom
     return (
       <div class="step" key="shut">
         <Title>{garden}</Title>
-        <p role="status">{view.open && view.count === 0 ? 'The hunt has started, so it’s too late to hide an egg.' : why}</p>
+        <p role="status">{view.open && view.count === 0 ? t.tooLate : why}</p>
         <Link to="/new" class="primary">
-          Make your own garden
+          {t.makeYourOwn}
         </Link>
       </div>
     )
@@ -152,39 +148,39 @@ export function Visitor({ view, step, refresh }: VisitorProps) {
       <Title>{garden}</Title>
       <div>
         <p role="status" class="strong">
-          {view.count === 0 ? 'No eggs yet. Yours would be the first.' : `${eggs(view.count)} hidden so far.`}
+          {t.hiddenSoFar(view.count)}
         </p>
         <p>
-          Paint an egg, put a note inside and hide it. {view.name} goes looking on {huntDay(view.holiday)}.{' '}
-          {view.mine ? `You can hide ${left} more.` : `You can hide up to ${LIMITS.each}.`}
+          {t.invite(view.name, huntDay(view.holiday))} {t.youCanHide(left, !!view.mine)}
         </p>
       </div>
-      <Primary onClick={() => go(path, 'paint')}>Hide an egg</Primary>
+      <Primary onClick={() => go(path, 'paint')}>{t.hideAnEgg}</Primary>
     </div>
   )
 }
 
 const BackButton = () => (
   <Quiet icon={<BackIcon />} onClick={() => history.back()}>
-    Back
+    {t.back}
   </Quiet>
 )
 
 function Paint({ style, onChange, onNext }: { style: EggStyle; onChange: (style: EggStyle) => void; onNext: () => void }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]['value']>('pattern')
+  const [tab, setTab] = useState<Tab>('pattern')
+  const names: Record<Tab, string> = { pattern: t.pattern, base: t.eggColour, mark: t.patternColour }
   return (
     <div class="step" key="paint">
-      <Title>Paint your egg</Title>
-      <Tabs label="Parts of the egg" tabs={TABS} value={tab} onChange={setTab}>
+      <Title>{t.paintTitle}</Title>
+      <Tabs label={t.eggParts} tabs={(['pattern', 'base', 'mark'] as const).map((value) => ({ value, label: names[value] }))} value={tab} onChange={setTab}>
         <div class="tall">
           {tab === 'pattern' ? (
             <Choices
               key="pattern"
-              legend="Pattern"
+              legend={names.pattern}
               columns={5}
               options={EGG_PATTERNS.map((value) => ({
                 value,
-                label: capital(value),
+                label: t.patterns[value],
                 picture: <EggMark style={{ ...style, pattern: value }} size={32} />,
               }))}
               value={style.pattern}
@@ -193,9 +189,9 @@ function Paint({ style, onChange, onNext }: { style: EggStyle; onChange: (style:
           ) : (
             <Choices
               key={tab}
-              legend={tab === 'base' ? 'Egg colour' : 'Pattern colour'}
+              legend={names[tab]}
               columns={6}
-              options={COLOURS}
+              options={COLOURS.map((value) => ({ value, label: t.colours[value], swatch: EGG_COLOURS[value] }))}
               value={style[tab]}
               onChange={(colour) => onChange(repaint(style, { [tab]: colour }))}
             />
@@ -203,9 +199,9 @@ function Paint({ style, onChange, onNext }: { style: EggStyle; onChange: (style:
         </div>
       </Tabs>
       <div class="row">
-        <Primary onClick={onNext}>Next</Primary>
+        <Primary onClick={onNext}>{t.next}</Primary>
         <Quiet icon={<ShuffleIcon />} onClick={() => onChange(surprise(style))}>
-          Surprise me
+          {t.surprise}
         </Quiet>
         <BackButton />
       </div>
@@ -239,10 +235,10 @@ function Write({ name, day, draft, error, onChange, onNext }: WriteProps) {
         else onNext()
       }}
     >
-      <Title>Write your note</Title>
+      <Title>{t.writeTitle}</Title>
       <Trouble>{error}</Trouble>
       <Field
-        label="Your name"
+        label={t.yourName}
         value={draft.from}
         max={LIMITS.from}
         error={fromError}
@@ -251,16 +247,16 @@ function Write({ name, day, draft, error, onChange, onNext }: WriteProps) {
         onChange={(from) => onChange({ from })}
       />
       <Field
-        label="Your note"
+        label={t.yourNote}
         value={draft.message}
         max={LIMITS.message}
         lines={3}
         error={messageError}
-        hint={`${name} will see your name and note, but not before ${day}.`}
+        hint={t.noteHint(name, day)}
         onChange={(message) => onChange({ message })}
       />
       <div class="row">
-        <Primary type="submit">Next</Primary>
+        <Primary type="submit">{t.next}</Primary>
         <BackButton />
       </div>
     </form>
@@ -307,7 +303,7 @@ function Hide({ view, draft, refresh, onRefused, onHidden }: HideProps) {
       setSpot(chosen)
       setError('')
     } catch {
-      setError('That didn’t load. Check your connection and try again.')
+      setError(t.notLoaded)
     }
   }
 
@@ -343,20 +339,20 @@ function Hide({ view, draft, refresh, onRefused, onHidden }: HideProps) {
 
   return (
     <div class="step" key="hide">
-      <Title>Hide it well</Title>
+      <Title>{t.hideTitle}</Title>
       <p role="status">
         {spot
-          ? 'That’s a good spot. Tap somewhere else to move it.'
+          ? t.goodSpot
           : scene
-            ? 'Turn the garden and tap a spot.'
-            : 'The garden can’t be shown here, so let us pick a spot for you.'}
+            ? t.tapSpot
+            : t.noSceneSpot}
       </p>
       <Trouble>{error}</Trouble>
       <div class="row">
         <Primary disabled={!spot} busy={busy} onClick={() => void hide()}>
-          {busy ? 'Hiding it…' : 'Hide it here'}
+          {busy ? t.hiding : t.hideHere}
         </Primary>
-        <Quiet onClick={() => void pickForMe()}>Pick a spot for me</Quiet>
+        <Quiet onClick={() => void pickForMe()}>{t.pickSpot}</Quiet>
       </div>
       <BackButton />
     </div>

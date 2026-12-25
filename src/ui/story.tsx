@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { GardenView } from '../../shared/garden'
+import { lang, t } from '../lang'
 import { Paper, Primary, Quiet, Trouble } from './bits'
 import { useStage } from './stage'
-import { whose } from './words'
 
 /*
  * Websites can't open Instagram's story editor themselves. What works is the phone's own share sheet
@@ -65,7 +65,7 @@ function usePicture(view: GardenView, link: string) {
     const cancel = whenIdle(() => {
       void (async () => {
         try {
-          const blob = await scene.storyImage(`Hide an egg in ${whose(view.name)} garden`, link.replace(/^https?:\/\//, ''))
+          const blob = await scene.storyImage(t.hideIn(view.name), link.replace(/^https?:\/\//, ''))
           const file = new File([blob], NAME, { type: TYPE })
           // Holding a picture to save it works more often with a data URL.
           const src = insideApp ? await asDataUrl(blob) : URL.createObjectURL(file)
@@ -83,7 +83,7 @@ function usePicture(view: GardenView, link: string) {
       cancel()
       if (made) URL.revokeObjectURL(made)
     }
-  }, [scene, view.name, look, link, attempt])
+  }, [scene, view.name, look, link, attempt, lang])
   return { picture, failed, retry: () => setAttempt((n) => n + 1) }
 }
 
@@ -135,10 +135,10 @@ export function Story({ view, link, privateLink, open, onClose }: StoryProps) {
       setSaid(SHARED)
     } catch (problem) {
       const why = nameOf(problem)
-      if (why === 'NotAllowedError') setSaid('Your picture is ready. Tap once more to share it.')
+      if (why === 'NotAllowedError') setSaid(t.tapAgain)
       else if (why !== 'AbortError') {
         setWay('save')
-        setError('Sharing didn’t open here. Save the picture instead.')
+        setError(t.shareRefused)
       }
     } finally {
       sharing.current = false
@@ -151,7 +151,7 @@ export function Story({ view, link, privateLink, open, onClose }: StoryProps) {
     anchor.href = src
     anchor.download = NAME
     anchor.click()
-    setSaid(way === 'hold' ? 'If nothing was saved, press and hold the picture.' : 'Look for it in your downloads.')
+    setSaid(way === 'hold' ? t.pressHold : t.inDownloads)
   }
 
   const act = (ready: Picture) => {
@@ -166,56 +166,62 @@ export function Story({ view, link, privateLink, open, onClose }: StoryProps) {
     act(picture)
   }, [open, waiting, picture])
 
-  const paste = linkCopied ? 'Your link is already copied.' : ''
+  const paste = linkCopied ? t.linkIsCopied : ''
   return (
-    <Paper open={open} onClose={onClose} label="Share to my story" class="story">
+    <Paper open={open} onClose={onClose} label={t.toStory} class="story">
       <div class="story-how">
         <div class="story-picture">
           {picture ? (
-            <img src={picture.src} width="1080" height="1920" alt={`Your story picture: ${whose(view.name)} garden, with its link underneath.`} />
+            <img src={picture.src} width="1080" height="1920" alt={t.storyAlt(view.name)} />
           ) : (
-            <p role="status">{failed ? 'The picture didn’t come out.' : 'Drawing your picture…'}</p>
+            <p role="status">{failed ? t.drawFailed : t.drawing}</p>
           )}
         </div>
         <ol>
           {way === 'share' && (
             <>
-              <li>Tap Share, then choose Instagram and Story.</li>
-              <li>Add a Link sticker and paste. {paste}</li>
+              <li>{t.stepShare}</li>
+              <li>
+                {t.stepPaste} {paste}
+              </li>
             </>
           )}
           {way === 'save' && (
             <>
-              <li>{onPhone ? 'Save the picture and add it to a new story in Instagram.' : 'Save the picture, send it to your phone and add it to a new story.'}</li>
-              <li>Add a Link sticker and paste your garden’s link. {onPhone ? paste : linkCopied && 'It’s copied on this computer.'}</li>
+              <li>{onPhone ? t.stepSavePhone : t.stepSaveComputer}</li>
+              <li>
+                {t.stepPasteLink} {onPhone ? paste : linkCopied && t.copiedHere}
+              </li>
             </>
           )}
           {way === 'hold' && (
             <>
-              <li>Press and hold the picture to save it, then add it to a new story.</li>
-              <li>Add a Link sticker and paste. {paste}</li>
+              <li>{t.stepHold}</li>
+              <li>
+                {t.stepPaste} {paste}
+              </li>
             </>
           )}
         </ol>
       </div>
       <Trouble>{error}</Trouble>
       <p role="status" class="strong">
-        {said !== SHARED ? said : linkCopied ? 'Link copied. Paste it in a Link sticker.' : 'Now copy your link and paste it in a Link sticker.'}
+        {said !== SHARED ? said : linkCopied ? t.sharedCopied : t.sharedNotCopied}
       </p>
       <div class="row">
         {failed ? (
-          <Primary onClick={retry}>Draw it again</Primary>
+          <Primary onClick={retry}>{t.drawAgain}</Primary>
         ) : (
           <Primary busy={waiting} onClick={() => (picture ? act(picture) : setWaiting(true))}>
-            {waiting ? 'Almost ready…' : way === 'share' ? 'Share to Instagram' : 'Save picture'}
+            {waiting ? t.almostReady : way === 'share' ? t.shareInstagram : t.savePicture}
           </Primary>
         )}
-        {!linkCopied && <Quiet onClick={copyLink}>Copy link</Quiet>}
+        {!linkCopied && <Quiet onClick={copyLink}>{t.copyLink}</Quiet>}
       </div>
       {!linkCopied && <p class="story-link">{link}</p>}
       {way === 'hold' && (
         <div>
-          <p class="hint">Not saving? Paste your private link into Safari or Chrome and share from there. Keep that one to yourself.</p>
+          <p class="hint">{t.notSaving}</p>
           <Quiet
             onClick={() => {
               navigator.clipboard?.writeText(privateLink).then(
@@ -223,11 +229,11 @@ export function Story({ view, link, privateLink, open, onClose }: StoryProps) {
                   setPrivateCopied(true)
                   setLinkCopied(false)
                 },
-                () => setError('Your browser wouldn’t copy it. Copy it from “Codes” on your garden’s page.'),
+                () => setError(t.privateRefused),
               )
             }}
           >
-            {privateCopied ? 'Private link copied' : 'Copy private link'}
+            {privateCopied ? t.privateCopied : t.copyPrivate}
           </Quiet>
         </div>
       )}

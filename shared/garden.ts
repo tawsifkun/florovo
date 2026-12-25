@@ -2,11 +2,6 @@
 
 /** The site's name, everywhere it is shown. */
 export const SITE = 'Florovo'
-/** What the front page is called in search results and link previews. */
-export const HEADLINE = `${SITE}: hide eggs in a friend’s garden`
-
-/** "Raisa’s", "James’" */
-export const whose = (name: string) => (/s$/i.test(name) ? `${name}’` : `${name}’s`)
 
 export const LOOKS = {
   tree: ['cherry', 'willow', 'lemon', 'wisteria', 'birch'],
@@ -37,8 +32,8 @@ export type EggStyle = { pattern: (typeof EGG_PATTERNS)[number]; base: EggColour
 export type Spot = { x: number; y: number; z: number }
 
 export const HOLIDAYS = {
-  easter: { date: '2027-03-28', label: 'Easter, March 28' },
-  orthodox: { date: '2027-05-02', label: 'Orthodox Easter, May 2' },
+  easter: { date: '2027-03-28' },
+  orthodox: { date: '2027-05-02' },
 } as const
 export type Holiday = keyof typeof HOLIDAYS
 

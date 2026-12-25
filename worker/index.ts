@@ -5,9 +5,10 @@ import { mayVisit, openWithCodes, ownerCodes } from './codes.ts'
 import { findGarden } from './gardens.ts'
 import type { GardenRow } from './gardens.ts'
 import { countOwn, refund, sweepLimits, take, takeOwn } from './limits.ts'
-import { gardenPage } from './page.ts'
+import { frontPage, gardenPage } from './page.ts'
 import { prepareSchema } from './schema.ts'
 import { gardenId, randomId, randomKey, sameHash, sha256 } from './secrets.ts'
+import { langOf, type ProblemName, PROBLEMS } from './words.ts'
 
 export type Env = { DB: D1Database; ASSETS: Fetcher }
 
@@ -17,28 +18,30 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 const MAX_BODY = 8 * 1024
 
-/** An error whose message is meant for the person using the site. */
+/** An error meant for the person using the site. Its message names a sentence in words.ts. */
 class Problem extends Error {
   readonly status: number
+  readonly said: ProblemName
   readonly code: string | undefined
-  constructor(status: number, message: string, code?: string) {
-    super(message)
+  constructor(status: number, said: ProblemName, code?: string) {
+    super(said)
+    this.said = said
     this.status = status
     this.code = code
   }
 }
 
 const problems = {
-  noGarden: () => new Problem(404, 'We can’t find that garden. Check the link, or it may have been cleared away.', 'not_found'),
-  noEgg: () => new Problem(404, 'That egg isn’t in the garden any more.', 'not_found'),
-  notOwner: () => new Problem(403, 'Only the garden’s owner can do that.', 'not_owner'),
-  locked: () => new Problem(403, 'This garden opens with codes. Ask its owner for them.', 'locked'),
-  notOpen: () => new Problem(403, 'The hunt hasn’t started yet.', 'not_open'),
-  started: () => new Problem(409, 'The hunt has started, so no more eggs can be hidden.', 'open'),
-  closed: () => new Problem(409, 'This garden isn’t taking any more eggs.', 'closed'),
-  full: () => new Problem(409, 'This garden is full. Every hiding place is taken.', 'full'),
-  enough: () => new Problem(409, `You’ve hidden all ${LIMITS.each} of your eggs in this garden. Leave some room for the others.`, 'enough'),
-  taken: () => new Problem(409, 'Someone already hid an egg right there. Try another spot.', 'taken'),
+  noGarden: () => new Problem(404, 'noGarden', 'not_found'),
+  noEgg: () => new Problem(404, 'noEgg', 'not_found'),
+  notOwner: () => new Problem(403, 'notOwner', 'not_owner'),
+  locked: () => new Problem(403, 'locked', 'locked'),
+  notOpen: () => new Problem(403, 'notOpen', 'not_open'),
+  started: () => new Problem(409, 'started', 'open'),
+  closed: () => new Problem(409, 'closed', 'closed'),
+  full: () => new Problem(409, 'full', 'full'),
+  enough: () => new Problem(409, 'enough', 'enough'),
+  taken: () => new Problem(409, 'taken', 'taken'),
 }
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -55,7 +58,7 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
 
 async function readBody(request: Request): Promise<Record<string, unknown>> {
   const type = (request.headers.get('Content-Type') ?? '').split(';')[0]!.trim().toLowerCase()
-  if (type !== 'application/json') throw new Problem(415, 'Send this as JSON.', 'bad_request')
+  if (type !== 'application/json') throw new Problem(415, 'notJson', 'bad_request')
 
   const chunks: Uint8Array[] = []
   let size = 0
@@ -63,7 +66,7 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
     // Counted as it arrives, because Content-Length can be missing or wrong.
     for await (const chunk of request.body as ReadableStream<Uint8Array>) {
       size += chunk.byteLength
-      if (size > MAX_BODY) throw new Problem(413, 'That’s too much to send at once.', 'too_big')
+      if (size > MAX_BODY) throw new Problem(413, 'tooBig', 'too_big')
       chunks.push(chunk)
     }
   }
@@ -74,13 +77,13 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
     body = null
   }
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-    throw new Problem(400, 'Something went wrong sending that. Please try again.', 'bad_request')
+    throw new Problem(400, 'badBody', 'bad_request')
   }
   return body as Record<string, unknown>
 }
 
 /** Cleans a piece of typed text and refuses it if it's empty or unkind. */
-function readText(value: unknown, max: number, missing: string, keepLines = false): string {
+function readText(value: unknown, max: number, missing: ProblemName, keepLines = false): string {
   const text = cleanText(value, max, keepLines)
   if (!text) throw new Problem(400, missing, 'bad_text')
   const problem = textProblem(text)
@@ -169,21 +172,21 @@ export async function countEggs(env: Env, gardenId: string): Promise<number> {
 
 async function createGarden(request: Request, env: Env): Promise<Response> {
   const body = await readBody(request)
-  const name = readText(body.name, LIMITS.name, 'Add your name so friends know whose garden it is.')
+  const name = readText(body.name, LIMITS.name, 'gardenName')
   const look = parseLook(body.look)
-  if (!look) throw new Problem(400, 'Choose how your garden looks first.', 'bad_request')
-  if (!isHoliday(body.holiday)) throw new Problem(400, 'Choose which Easter the hunt is for.', 'bad_request')
+  if (!look) throw new Problem(400, 'look', 'bad_request')
+  if (!isHoliday(body.holiday)) throw new Problem(400, 'holiday', 'bad_request')
   let opens: number
   try {
     opens = opensAt(body.holiday, body.tz as string)
   } catch {
-    throw new Problem(400, 'We couldn’t tell your time zone. Check your device’s date and time settings.', 'bad_time_zone')
+    throw new Problem(400, 'timeZone', 'bad_time_zone')
   }
   const now = Date.now()
-  if (opens <= now) throw new Problem(400, 'That day has already come. Choose a later one.', 'past')
+  if (opens <= now) throw new Problem(400, 'past', 'past')
 
   const taken = await take(request, env, now, [{ name: 'garden', limit: 20, window: DAY }])
-  if (!taken) throw new Problem(429, 'That’s a lot of gardens for one day. Come back tomorrow to plant another.', 'slow_down')
+  if (!taken) throw new Problem(429, 'manyGardens', 'slow_down')
 
   const key = randomKey()
   const keyHash = await sha256(key)
@@ -195,7 +198,11 @@ async function createGarden(request: Request, env: Env): Promise<Response> {
     )
       .bind(gardenId(name), name, JSON.stringify(look), body.holiday, opens, keyHash, now)
       .first<{ id: string }>()
-    if (row) return remember(setCookies(json({ id: row.id, key }, 201), row.id, key, opens), request, { id: row.id, name })
+    if (row) {
+      const lang = langOf(request)
+      if (lang !== 'en') await env.DB.prepare('INSERT OR REPLACE INTO languages (garden_id, lang) VALUES (?, ?)').bind(row.id, lang).run()
+      return remember(setCookies(json({ id: row.id, key }, 201), row.id, key, opens), request, { id: row.id, name })
+    }
   }
   throw new Error('No free garden id')
 }
@@ -265,12 +272,12 @@ async function requireRoom(request: Request, env: Env, id: string): Promise<Gard
 async function hideEgg(request: Request, env: Env, id: string): Promise<Response> {
   const body = await readBody(request)
   const garden = await requireRoom(request, env, id)
-  const from = readText(body.from, LIMITS.from, 'Add your name so they know who the egg is from.')
-  const message = readText(body.message, LIMITS.message, 'Write a little note to go inside the egg.', true)
+  const from = readText(body.from, LIMITS.from, 'eggFrom')
+  const message = readText(body.message, LIMITS.message, 'eggNote', true)
   const style = parseStyle(body.style)
-  if (!style) throw new Problem(400, 'Paint your egg first.', 'bad_request')
+  if (!style) throw new Problem(400, 'eggStyle', 'bad_request')
   const spot = parseSpot(body.spot)
-  if (!spot) throw new Problem(400, 'That spot is outside the garden. Try somewhere closer in.', 'bad_spot')
+  if (!spot) throw new Problem(400, 'spot', 'bad_spot')
 
   const now = Date.now()
   // "Already an egg there" gives a little away, so guesses are limited as well as eggs.
@@ -280,7 +287,7 @@ async function hideEgg(request: Request, env: Env, id: string): Promise<Response
     // A whole family or classroom can share one connection.
     { name: 'egg-here', scope: id, limit: 20, window: DAY },
   ]))
-  if (!eggs) throw new Problem(429, 'That’s plenty of eggs for now. Give it an hour, then hide some more.', 'slow_down')
+  if (!eggs) throw new Problem(429, 'manyEggs', 'slow_down')
 
   const friend = friendOf(request, id) ?? randomKey()
   const own = await takeOwn(env, await friendBucket(id, friend), LIMITS.each, garden.opens_at)
@@ -331,21 +338,21 @@ async function changeGarden(request: Request, env: Env, id: string): Promise<Res
   const body = await readBody(request)
   const changes: D1PreparedStatement[] = []
   if ('closed' in body) {
-    if (typeof body.closed !== 'boolean') throw new Problem(400, 'Say whether the garden is closed or not.', 'bad_request')
+    if (typeof body.closed !== 'boolean') throw new Problem(400, 'sayClosed', 'bad_request')
     changes.push(env.DB.prepare('UPDATE gardens SET closed = ? WHERE id = ?').bind(body.closed ? 1 : 0, id))
   }
   if ('look' in body) {
     const look = parseLook(body.look)
-    if (!look) throw new Problem(400, 'Choose how your garden looks first.', 'bad_request')
+    if (!look) throw new Problem(400, 'look', 'bad_request')
     changes.push(env.DB.prepare('UPDATE gardens SET look = ? WHERE id = ?').bind(JSON.stringify(look), id))
   }
   if ('locked' in body) {
-    if (typeof body.locked !== 'boolean') throw new Problem(400, 'Say whether visitors need the codes or not.', 'bad_request')
+    if (typeof body.locked !== 'boolean') throw new Problem(400, 'sayLocked', 'bad_request')
     // A garden can't be locked before it has codes to open it with.
     await ownerCodes(env, id, sentKey(request, id)!.key)
     changes.push(env.DB.prepare('UPDATE codes SET locked = ? WHERE garden_id = ?').bind(body.locked ? 1 : 0, id))
   }
-  if (!changes.length) throw new Problem(400, 'There was nothing to change.', 'bad_request')
+  if (!changes.length) throw new Problem(400, 'noChange', 'bad_request')
   await env.DB.batch(changes)
   return json({ ok: true })
 }
@@ -358,9 +365,9 @@ async function showCodes(request: Request, env: Env, id: string, fresh: boolean)
 async function visitWithCodes(request: Request, env: Env): Promise<Response> {
   const body = await readBody(request)
   const tries = await take(request, env, Date.now(), [{ name: 'codes', limit: 20, window: HOUR }])
-  if (!tries) throw new Problem(429, 'That’s a lot of tries. Give it an hour, or ask for the garden’s link.', 'slow_down')
+  if (!tries) throw new Problem(429, 'manyTries', 'slow_down')
   const opened = await openWithCodes(env, tidyCode(body.tree), tidyCode(body.access))
-  if (!opened) throw new Problem(404, 'Those codes don’t open a garden. Check both with whoever gave you them.', 'bad_codes')
+  if (!opened) throw new Problem(404, 'badCodes', 'bad_codes')
   await refund(env, tries)
   const response = json({ id: opened.id })
   const seconds = Math.max(0, Math.ceil((opened.opens_at + LIMITS.keepDays * DAY - Date.now()) / 1000))
@@ -375,6 +382,7 @@ async function deleteGarden(request: Request, env: Env, id: string): Promise<Res
   await env.DB.batch([
     env.DB.prepare('DELETE FROM eggs WHERE garden_id = ?').bind(id),
     env.DB.prepare('DELETE FROM codes WHERE garden_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM languages WHERE garden_id = ?').bind(id),
     env.DB.prepare('DELETE FROM gardens WHERE id = ?').bind(id),
   ])
   return remember(setCookies(json({ ok: true }), id, '', garden.opens_at), request, garden, false)
@@ -401,24 +409,25 @@ const ROUTES: { path: RegExp; methods: Record<string, Handler> }[] = [
 ]
 
 async function api(request: Request, env: Env, path: string): Promise<Response> {
+  const say = PROBLEMS[langOf(request)]
   try {
     for (const route of ROUTES) {
       const match = route.path.exec(path)
       if (!match) continue
       const handler = Object.hasOwn(route.methods, request.method) ? route.methods[request.method] : undefined
       if (!handler) {
-        return json({ error: 'That isn’t something you can do here.', code: 'bad_method' }, 405, {
+        return json({ error: say.badMethod, code: 'bad_method' }, 405, {
           Allow: Object.keys(route.methods).join(', '),
         })
       }
       await prepareSchema(env.DB)
       return await handler(request, env, match[1] ?? '', match[2] ?? '')
     }
-    return json({ error: 'There’s nothing here.', code: 'not_found' }, 404)
+    return json({ error: say.nothing, code: 'not_found' }, 404)
   } catch (error) {
-    if (error instanceof Problem) return json({ error: error.message, code: error.code }, error.status)
+    if (error instanceof Problem) return json({ error: say[error.said], code: error.code }, error.status)
     console.error(error)
-    return json({ error: 'Something went wrong on our side. Please try again in a moment.', code: 'server' }, 500)
+    return json({ error: say.server, code: 'server' }, 500)
   }
 }
 
@@ -429,6 +438,7 @@ async function sweep(env: Env, now: number): Promise<void> {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM eggs WHERE garden_id IN (SELECT id FROM gardens WHERE opens_at < ?)').bind(cutoff),
     env.DB.prepare('DELETE FROM codes WHERE garden_id IN (SELECT id FROM gardens WHERE opens_at < ?)').bind(cutoff),
+    env.DB.prepare('DELETE FROM languages WHERE garden_id IN (SELECT id FROM gardens WHERE opens_at < ?)').bind(cutoff),
     env.DB.prepare('DELETE FROM gardens WHERE opens_at < ?').bind(cutoff),
   ])
   await sweepLimits(env, now)
@@ -438,7 +448,10 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
     if (pathname === '/api' || pathname.startsWith('/api/')) return api(request, env, pathname)
-    if (pathname.startsWith('/g/') && (request.method === 'GET' || request.method === 'HEAD')) return gardenPage(request, env)
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      if (pathname.startsWith('/g/')) return gardenPage(request, env)
+      if (pathname === '/es' || pathname === '/pt') return frontPage(request, env, pathname === '/es' ? 'es' : 'pt')
+    }
     return env.ASSETS.fetch(request)
   },
   async scheduled(_controller, env) {

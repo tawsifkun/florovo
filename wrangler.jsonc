@@ -7,7 +7,7 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     // The Worker answers the API and puts the garden's name in link previews. Everything else is a static file.
-    "run_worker_first": ["/api/*", "/g/*"]
+    "run_worker_first": ["/api/*", "/g/*", "/es", "/pt"]
   },
   "d1_databases": [{ "binding": "DB", "database_name": "egg-garden", "database_id": "9f4b7979-ed35-41a4-aebb-26813b4ef580", "preview_database_id": "local" }],
   // Clears out expired gardens once a day.

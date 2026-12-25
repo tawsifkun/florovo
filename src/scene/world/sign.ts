@@ -1,12 +1,10 @@
 import * as THREE from 'three'
+import { t } from '../../lang'
 import { rng } from '../util'
 import { clamp, hex, type Kit, merge, noise, paint, place, slab, tube } from './kit'
 import { ground, SIGN } from './layout'
 
 const W = 512, H = 224, FONT = '"Young Serif", "Noto Serif", Georgia, serif'
-
-/** "Maya’s", but "James’". */
-export const belongingTo = (name: string) => `${name}${/s$/i.test(name) ? '’' : '’s'}`
 
 /** The little wooden sign. Returns a function that writes another name on it. */
 export function buildSign(kit: Kit) {
@@ -45,20 +43,20 @@ export function buildSign(kit: Kit) {
   let shown = '', gone = false
   kit.keep({ dispose: () => { gone = true } })
   return (name: string) => {
-    if (name === shown) return
-    shown = name
-    const line = belongingTo(name)
+    const sign = t.sign(name), text = `${sign.line} ${sign.word}`
+    if (text === shown) return
+    shown = text
     const draw = () => {
-      write(pen, line)
+      write(pen, sign)
       map.needsUpdate = true
     }
     draw()
     // Draw again once the real letters have arrived.
-    document.fonts?.load(`400 64px "Young Serif"`, line).then((f) => { if (f.length && !gone && shown === name) draw() }, () => {})
+    document.fonts?.load(`400 64px "Young Serif"`, text).then((f) => { if (f.length && !gone && shown === text) draw() }, () => {})
   }
 }
 
-function write(x: CanvasRenderingContext2D, line: string) {
+function write(x: CanvasRenderingContext2D, { line, word, wordFirst }: ReturnType<typeof t.sign>) {
   const rand = rng(17)
   x.fillStyle = '#f8edd6'
   x.fillRect(0, 0, W, H)
@@ -84,7 +82,9 @@ function write(x: CanvasRenderingContext2D, line: string) {
       if (s > px) { rows = two; px = s }
     }
   }
-  const small = rows.length > 1 ? 52 : 68, gap = rows.length > 1 ? 4 : 8
+  // A longer word gets smaller, to leave the sprigs their room.
+  x.font = `400 100px ${FONT}`
+  const small = Math.min(rows.length > 1 ? 52 : 68, ((W - 248) / x.measureText(word).width) * 100), gap = rows.length > 1 ? 4 : 8
   // Measured, not assumed: scripts differ a lot in how far they reach above and below the line.
   x.font = `400 ${px}px ${FONT}`
   const box = rows.map((r) => { const m = x.measureText(r); return { up: Math.min(px, m.actualBoundingBoxAscent || px * 0.75), down: Math.min(px * 0.4, m.actualBoundingBoxDescent || 0) } })
@@ -94,27 +94,34 @@ function write(x: CanvasRenderingContext2D, line: string) {
   x.translate(W / 2, (H - all * fit) / 2)
   x.scale(fit, fit)
   let y = 0
+  const writeWord = () => {
+    x.font = `400 ${small}px ${FONT}`
+    y += small * 0.72
+    x.fillText(word, 0, y)
+    return { half: x.measureText(word).width / 2, at: y }
+  }
+  let label = wordFirst ? writeWord() : null
+  if (label) y += gap * 2
+  x.font = `400 ${px}px ${FONT}`
   rows.forEach((r, i) => {
     y += box[i]!.up
     x.fillText(r, 0, y)
     y += box[i]!.down + gap
   })
-  x.font = `400 ${small}px ${FONT}`
-  y += small * 0.72
-  x.fillText('garden', 0, y)
+  label ??= writeWord()
   // A leafy sprig on either side.
-  const half = x.measureText('garden').width / 2
+  const { half, at } = label
   x.fillStyle = x.strokeStyle = '#7f9f63'
   x.lineWidth = 4
   x.lineCap = 'round'
   for (const s of [-1, 1]) {
     x.beginPath()
-    x.moveTo(s * (half + 20), y - 10)
-    x.quadraticCurveTo(s * (half + 56), y - 4, s * (half + 96), y - 20)
+    x.moveTo(s * (half + 20), at - 10)
+    x.quadraticCurveTo(s * (half + 56), at - 4, s * (half + 96), at - 20)
     x.stroke()
     for (let k = 0; k < 5; k++) {
       x.beginPath()
-      x.ellipse(s * (half + 34 + k * 17), y - 9 - k * 1.5 + (k % 2 ? 9 : -9), 11, 5.5, s * (k % 2 ? 0.6 : -0.7), 0, 7)
+      x.ellipse(s * (half + 34 + k * 17), at - 9 - k * 1.5 + (k % 2 ? 9 : -9), 11, 5.5, s * (k % 2 ? 0.6 : -0.7), 0, 7)
       x.fill()
     }
   }

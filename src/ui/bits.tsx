@@ -1,6 +1,8 @@
 import type { ComponentChildren, JSX } from 'preact'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { textProblem } from '../../shared/rules'
 import { AlertIcon, CheckIcon, CloseIcon } from './icons'
+import { t } from '../lang'
 import { play } from '../sound'
 import { hasMoved } from './router'
 
@@ -86,10 +88,10 @@ export function useCopy(text: string) {
   }
   const status = (
     <div role="status">
-      {state === 'copied' && <span class="hidden">Copied</span>}
+      {state === 'copied' && <span class="hidden">{t.copied}</span>}
       {state === 'refused' && (
         <label class="by-hand">
-          Your browser wouldn’t copy it. Select it here instead.
+          {t.copyRefused}
           <input readOnly value={text} onFocus={(event) => event.currentTarget.select()} />
         </label>
       )}
@@ -98,7 +100,7 @@ export function useCopy(text: string) {
   return { copied: state === 'copied', copy, status }
 }
 export const copyLabel = (copied: boolean, label: string, icon: JSX.Element) =>
-  copied ? { children: 'Copied', icon: <CheckIcon /> } : { children: label, icon }
+  copied ? { children: t.copied, icon: <CheckIcon /> } : { children: label, icon }
 
 /** A quiet action that asks again, in place, before doing something that can't be undone. */
 export function Confirm(props: { label: string; question: string; yes: string; no: string; onYes: () => Promise<void> }) {
@@ -305,12 +307,12 @@ export function Field({ label, value, onChange, max, error, hint, lines, code, a
       )}
       {near && (
         <p class="left" aria-hidden="true">
-          {left === 1 ? '1 character left' : `${left} characters left`}
+          {t.charactersLeft(left)}
         </p>
       )}
       {/* Spoken in steps of ten, not on every key. */}
       <p class="hidden" role="status">
-        {near ? (left < 10 ? 'Fewer than 10 characters left' : `About ${Math.floor(left / 10) * 10} characters left`) : ''}
+        {near ? t.charactersSpoken(left) : ''}
       </p>
       {hint && (
         <p class="hint" id={`${id}-hint`}>
@@ -319,6 +321,12 @@ export function Field({ label, value, onChange, max, error, hint, lines, code, a
       )}
     </div>
   )
+}
+
+/** Why typed text can't be used, as a sentence for a Field, or '' if it's fine. */
+export const refusal = (text: string) => {
+  const problem = textProblem(text)
+  return problem ? t.refused[problem] : ''
 }
 
 /** Puts the cursor in the first field that needs fixing. */
@@ -350,7 +358,7 @@ export function Paper(props: { open: boolean; onClose: () => void; label: string
           <h2 id={id} tabIndex={-1} autofocus>
             {props.label}
           </h2>
-          <button type="button" class="round" aria-label="Close" onClick={() => ref.current?.close()}>
+          <button type="button" class="round" aria-label={t.close} onClick={() => ref.current?.close()}>
             <CloseIcon />
           </button>
         </div>

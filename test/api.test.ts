@@ -39,7 +39,7 @@ before(async () => {
     assets: {
       directory: join(folder, 'site'),
       binding: 'ASSETS',
-      run_worker_first: ['/api/*', '/g/*'],
+      run_worker_first: ['/api/*', '/g/*', '/es', '/pt'],
       routerConfig: { has_user_worker: true },
       assetConfig: { not_found_handling: 'single-page-application' },
     },
@@ -545,5 +545,36 @@ describe('codes', () => {
     assert.equal((await call('GET', path, { headers: { Cookie } })).status, 403)
     assert.equal((await visit(fresh)).status, 200)
     assert.equal((await call('GET', path)).status, 403, 'still locked')
+  })
+})
+
+describe('other languages', () => {
+  const spanish = { 'Accept-Language': 'es-MX,es;q=0.9,en;q=0.8' }
+  const page = async (path: string, headers = {}) => (await mf.dispatchFetch(ORIGIN + path, { headers })).text()
+
+  test('problems come in the language asked for, with the same code', async () => {
+    const asked = (language: string) => call('GET', '/api/gardens/zzzzzzzz', { headers: { 'Accept-Language': language } })
+    assert.match((await asked('es-MX')).data.error, /^No encontramos/)
+    assert.match((await asked('pt-BR,pt;q=0.9')).data.error, /^Não encontramos/)
+    assert.match((await asked('fr, *')).data.error, /^We can’t find/)
+    assert.equal((await asked('es')).data.code, 'not_found')
+  })
+
+  test('a garden’s preview is in the language it was made in, and that is forgotten with it', async () => {
+    const { data } = await call('POST', '/api/gardens', { body: newGarden, headers: spanish })
+    const html = await page(`/g/${data.id}`)
+    assert.ok(html.includes('<html lang="es">'))
+    assert.ok(html.includes('<title>Esconde un huevito en el jardín de Maya</title>'))
+    assert.ok(html.includes('Maya sale a buscarlos en Pascua, el 28 de marzo.'))
+    assert.ok((await page(`/g/${(await plant()).id}`, spanish)).includes('Hide an egg in Maya’s garden'))
+    await call('DELETE', `/api/gardens/${data.id}`, { key: data.key })
+    assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM languages WHERE garden_id = ?').bind(data.id).first('n'), 0)
+  })
+
+  test('/es and /pt preview the front page', async () => {
+    assert.ok((await page('/es')).includes('<title>Florovo: esconde huevitos en el jardín de alguien</title>'))
+    const html = await page('/pt')
+    assert.ok(html.includes('<html lang="pt">'))
+    assert.ok(html.includes(`property="og:url" content="${ORIGIN}/pt"`))
   })
 })

@@ -75,7 +75,7 @@
     </style>
     <script>
       // Roughly how tall the controls will be on a phone, so the loading egg doesn't move when they arrive.
-      const tall = { '/': '281px', '/visit': '256px', '/new': '344px', '/try': '234px' }[location.pathname]
+      const tall = { '/': '281px', '/es': '281px', '/pt': '281px', '/visit': '256px', '/new': '344px', '/try': '234px' }[location.pathname]
       if (tall) document.documentElement.style.setProperty('--guess', tall)
     </script>
   </head>
@@ -105,7 +105,7 @@
         </span>
       </div>
     </div>
-    <noscript><style>#loader { display: none; }</style>%SITE% is a 3D garden that runs in your browser, so it needs JavaScript. Turn it on and reload the page.</noscript>
+    <noscript><style>#loader { display: none; }</style>%SITE% is a 3D garden that runs in your browser, so it needs JavaScript. Turn it on and reload the page. <span lang="es">%SITE% necesita JavaScript: actívalo y recarga la página.</span> <span lang="pt">O %SITE% precisa de JavaScript: ative e recarregue a página.</span></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

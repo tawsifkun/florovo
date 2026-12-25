@@ -1,23 +1,24 @@
-import { HOLIDAYS, whose } from '../shared/garden.ts'
+import { isLang, type Lang } from '../shared/lang.ts'
+import { COMMON } from '../shared/words.ts'
 import { mayVisit } from './codes.ts'
 import { findGarden } from './gardens.ts'
 import type { GardenRow } from './gardens.ts'
 import { countEggs, eggsFrom, publicView } from './index.ts'
 import type { Env } from './index.ts'
 import { prepareSchema } from './schema.ts'
+import { PREVIEWS } from './words.ts'
 
 /** HTMLRewriter escapes only quotes in attributes. The rest matters to sloppy preview readers, and to names like "&quot;". */
 const attribute = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
-function describe(garden: GardenRow): { title: string; description: string } {
-  const { label } = HOLIDAYS[garden.holiday]
-  if (garden.closed || Date.now() >= garden.opens_at) {
-    return { title: `${whose(garden.name)} garden`, description: 'A little garden full of hidden eggs. Make one of your own.' }
-  }
-  return {
-    title: `Hide an egg in ${whose(garden.name)} garden`,
-    description: `Paint an egg, write a note and hide it. ${garden.name} goes hunting on ${label}.`,
-  }
+type About = { lang: Lang; title: string; description: string }
+
+/** In the language its owner made it in, which is most likely what their friends read. */
+function describe(garden: GardenRow): About {
+  const lang = isLang(garden.lang) ? garden.lang : 'en'
+  const { gardenOf, hideIn } = COMMON[lang]
+  if (garden.closed || Date.now() >= garden.opens_at) return { lang, title: gardenOf(garden.name), description: PREVIEWS[lang].over }
+  return { lang, title: hideIn(garden.name), description: PREVIEWS[lang].invite(garden.name, garden.holiday) }
 }
 
 /** The app's own page with the garden's name in its title and link preview. An unknown garden gets it unchanged. */
@@ -40,6 +41,21 @@ export async function gardenPage(request: Request, env: Env): Promise<Response> 
     }
   }
 
+  // Visitors get the garden inside the page, which saves a second request. An owner's browser asks for its own view.
+  const maybeOwner = (request.headers.get('Cookie') ?? '').includes(`garden_${id}=`)
+  const data = garden && !maybeOwner ? { ...publicView(garden, count), mine } : undefined
+  const response = await fillPage(url, env, garden ? `/g/${garden.id}` : '/', garden && describe(garden), data)
+  response.headers.set('X-Robots-Tag', 'noindex')
+  return response
+}
+
+/** The front page for links meant for one language, such as /es. */
+export function frontPage(request: Request, env: Env, lang: Lang): Promise<Response> {
+  return fillPage(new URL(request.url), env, `/${lang}`, { lang, title: COMMON[lang].headline, description: PREVIEWS[lang].home })
+}
+
+/** The app's page, with its title and preview replaced by `about`, and `data` where the app will look for it. */
+async function fillPage(url: URL, env: Env, path: string, about: About | null, data?: unknown): Promise<Response> {
   // Asked for without the browser's headers: a 304 here would have no page to fill in.
   const page = await env.ASSETS.fetch(new URL('/', url))
   const rewriter = new HTMLRewriter()
@@ -53,8 +69,10 @@ export async function gardenPage(request: Request, env: Env): Promise<Response> 
       },
     })
 
-  if (garden) {
-    const { title, description } = describe(garden)
+  if (about) {
+    const { lang, title, description } = about
+    rewriter.on('html', { element: (element) => void element.setAttribute('lang', lang) })
+    setContent('meta[property="og:image:alt"]', PREVIEWS[lang].image)
     rewriter.on('title', { element: (element) => void element.setInnerContent(title) })
     setContent('meta[property="og:title"]', title)
     setContent('meta[name="twitter:title"]', title)
@@ -62,13 +80,11 @@ export async function gardenPage(request: Request, env: Env): Promise<Response> 
     setContent('meta[property="og:description"]', description)
     setContent('meta[name="twitter:description"]', description)
   }
-  // Visitors get the garden inside the page, which saves a second request. An owner's browser asks for its own view.
-  const maybeOwner = (request.headers.get('Cookie') ?? '').includes(`garden_${id}=`)
-  if (garden && !maybeOwner) {
-    const data = JSON.stringify({ ...publicView(garden, count), mine }).replaceAll('<', '\\u003c')
-    rewriter.on('body', { element: (element) => void element.append(`<script type="application/json" id="garden-data">${data}</script>`, { html: true }) })
+  if (data) {
+    const json = JSON.stringify(data).replaceAll('<', '\\u003c')
+    rewriter.on('body', { element: (element) => void element.append(`<script type="application/json" id="garden-data">${json}</script>`, { html: true }) })
   }
-  setContent('meta[property="og:url"]', garden ? `${url.origin}/g/${garden.id}` : `${url.origin}/`)
+  setContent('meta[property="og:url"]', url.origin + path)
   makeAbsolute('meta[property="og:image"]')
   makeAbsolute('meta[name="twitter:image"]')
 
@@ -77,7 +93,6 @@ export async function gardenPage(request: Request, env: Env): Promise<Response> 
   headers.delete('ETag')
   headers.delete('Last-Modified')
   headers.set('Cache-Control', 'no-cache')
-  headers.set('X-Robots-Tag', 'noindex')
   headers.set('X-Content-Type-Options', 'nosniff')
   headers.set('Referrer-Policy', 'no-referrer')
   headers.set('Content-Security-Policy', "frame-ancestors 'none'")

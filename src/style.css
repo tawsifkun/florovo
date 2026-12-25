@@ -258,6 +258,33 @@ header {
   align-items: center;
   gap: 10px;
 }
+.lang {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-end: -8px;
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-transform: uppercase;
+  pointer-events: auto;
+}
+.lang select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  /* Under 16px, iPhones zoom the page in. */
+  font-size: 16px;
+  color: #2b2118;
+  cursor: pointer;
+}
+.lang:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
 .sound {
   display: grid;
   place-items: center;
@@ -562,6 +589,13 @@ legend:not(.hidden) {
 @media (max-width: 350px) {
   .choices.drawn label {
     font-size: 0.75rem;
+  }
+  .tools {
+    gap: 2px;
+  }
+  .tools .quiet {
+    font-size: 0.9375rem;
+    white-space: nowrap;
   }
 }
 /* A single row under a finger; the last one in view is cut off, so there is clearly more */
@@ -972,6 +1006,14 @@ progress::-moz-progress-bar {
 .story-link {
   user-select: all;
   -webkit-user-select: all;
+}
+@media (max-width: 350px) {
+  .codes {
+    column-gap: 16px;
+  }
+  .codes dd {
+    font-size: 1.125rem;
+  }
 }
 
 @starting-style {

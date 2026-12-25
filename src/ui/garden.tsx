@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
 import { DEFAULT_LOOK, type Egg, type GardenView, LIMITS, type Look, SITE } from '../../shared/garden'
 import { api, ApiError, messageOf } from '../api'
+import { lang, t } from '../lang'
 import { Confirm, copyLabel, Primary, Quiet, Title, Trouble, useCopy } from './bits'
 import { OwnerCodes, Visit } from './codes'
 import { Hunt } from './hunt'
@@ -12,7 +13,7 @@ import { useLook, useShower, useStage } from './stage'
 import { arrivedKey, clearArrivedKey, forgetGarden, ownedGarden, saveGarden } from './store'
 import { Story } from './story'
 import { Visitor } from './visitor'
-import { countdown, eggs, huntDay, shortDate, whose } from './words'
+import { countdown, huntDay, shortDate } from './words'
 
 type Loaded = { view: GardenView; key: string | undefined; badLink: boolean }
 
@@ -103,8 +104,8 @@ export function Garden({ id, step }: { id: string; step: string }) {
   }, [editing])
   useLook(view ? { ...DEFAULT_LOOK, ...view.look, ...(editing && trial) } : error ? DEFAULT_LOOK : undefined, name)
   useEffect(() => {
-    document.title = name ? `${whose(name)} garden · ${SITE}` : SITE
-  }, [name])
+    document.title = name ? `${t.gardenOf(name)} · ${SITE}` : SITE
+  }, [name, lang])
 
   if (error?.code === 'locked') {
     return (
@@ -121,15 +122,15 @@ export function Garden({ id, step }: { id: string; step: string }) {
     const missing = error.code === 'not_found'
     return (
       <div class="step" key="error">
-        <Title>{missing ? 'This garden isn’t here' : 'The garden didn’t load'}</Title>
+        <Title>{missing ? t.gardenMissing : t.gardenFailed}</Title>
         <p role="alert">{error.message}</p>
         <div class="row">
           {missing ? (
             <Link to="/new" class="primary">
-              Make a garden
+              {t.makeAGarden}
             </Link>
           ) : (
-            <Primary onClick={() => void refresh(false)}>Try again</Primary>
+            <Primary onClick={() => void refresh(false)}>{t.tryAgain}</Primary>
           )}
         </div>
       </div>
@@ -138,7 +139,7 @@ export function Garden({ id, step }: { id: string; step: string }) {
   if (!loaded || !view) {
     return (
       <div class="finding" role="status">
-        <span class="hidden">Finding the garden…</span>
+        <span class="hidden">{t.finding}</span>
       </div>
     )
   }
@@ -153,7 +154,7 @@ export function Garden({ id, step }: { id: string; step: string }) {
     setLoaded((now) => now && { ...now, view: { ...now.view, eggs: now.view.eggs && change(now.view.eggs) } })
   return (
     <>
-      {badLink && <Trouble>That private link didn’t fit this garden. Check that you copied all of it.</Trouble>}
+      {badLink && <Trouble>{t.badLink}</Trouble>}
       {view.isOwner && key ? (
         view.open ? (
           <OwnerHunt view={view} ownerKey={key} updateEggs={updateEggs} />
@@ -190,14 +191,14 @@ function Edit({ view, ownerKey, look, onChange, refresh }: OwnerProps & { look: 
   }
   return (
     <div class="step" key="edit">
-      <Title>Edit your garden</Title>
+      <Title>{t.editTitle}</Title>
       <LookTabs look={look} onChange={onChange} />
       <Trouble>{error}</Trouble>
       <div class="row">
         <Primary busy={busy} onClick={() => void save()}>
-          {busy ? 'Saving…' : 'Save changes'}
+          {busy ? t.saving : t.save}
         </Primary>
-        <Quiet onClick={() => go(`/g/${view.id}`, '', true)}>Cancel</Quiet>
+        <Quiet onClick={() => go(`/g/${view.id}`, '', true)}>{t.cancel}</Quiet>
       </div>
     </div>
   )
@@ -231,8 +232,8 @@ function Waiting({ view, ownerKey, saved, refresh }: OwnerProps & { saved: boole
     if (canSend) {
       try {
         await navigator.share({
-          title: `${whose(name)} garden`,
-          text: 'I made a little garden. Hide an egg in it with a note inside, and I’ll come looking on Easter.',
+          title: t.gardenOf(name),
+          text: t.shareText,
           url: link,
         })
         return
@@ -245,27 +246,27 @@ function Waiting({ view, ownerKey, saved, refresh }: OwnerProps & { saved: boole
 
   return (
     <div class="step" key="waiting">
-      <Title>{whose(name)} garden</Title>
+      <Title>{t.gardenOf(name)}</Title>
       <div>
         <p role="status" class="strong">
-          {count === 0 ? 'No eggs yet. Share the link to get the first one.' : `${eggs(count)} hidden. No peeking.`}
-          {closed && ' New eggs are stopped.'}
+          {t.hidden(count)}
+          {closed && ` ${t.stopped}`}
         </p>
         <p>
-          {saved && 'Your changes are saved. '}
-          {locked && 'Only people with your codes can visit. '}
+          {saved && `${t.saved} `}
+          {locked && `${t.onlyCodes} `}
           {countdown(view.opensAt, view.holiday)}
         </p>
       </div>
       <div class="row close">
         {trouble ? (
-          <Primary {...copyLabel(share.copied, 'Copy link', <CopyIcon />)} onClick={() => void share.copy()} />
+          <Primary {...copyLabel(share.copied, t.copyLink, <CopyIcon />)} onClick={() => void share.copy()} />
         ) : (
           <>
             <Primary icon={<ShareIcon />} onClick={() => setStory(true)}>
-              Share to my story
+              {t.toStory}
             </Primary>
-            <Quiet {...copyLabel(share.copied, 'Copy link', <CopyIcon />)} onClick={() => void share.copy()} />
+            <Quiet {...copyLabel(share.copied, t.copyLink, <CopyIcon />)} onClick={() => void share.copy()} />
           </>
         )}
       </div>
@@ -273,26 +274,26 @@ function Waiting({ view, ownerKey, saved, refresh }: OwnerProps & { saved: boole
       <Trouble>{error}</Trouble>
       <div>
         <div class="row">
-          {canSend && <Quiet onClick={() => void send()}>Send link</Quiet>}
-          <Quiet onClick={() => go(`/g/${id}`, 'edit')}>Edit garden</Quiet>
-          <Quiet onClick={() => go(`/g/${id}`, 'codes')}>Codes</Quiet>
+          {canSend && <Quiet onClick={() => void send()}>{t.sendLink}</Quiet>}
+          <Quiet onClick={() => go(`/g/${id}`, 'edit')}>{t.editGarden}</Quiet>
+          <Quiet onClick={() => go(`/g/${id}`, 'codes')}>{t.codes}</Quiet>
           <Quiet expanded={more} controls="more" onClick={() => setMore(!more)}>
-            Options
+            {t.options}
           </Quiet>
         </div>
         {more && (
           <div class="drawer" id="more">
             <Quiet busy={changing} onClick={() => void change({ closed: !closed })}>
-              {closed ? 'Allow new eggs' : 'Stop new eggs'}
+              {closed ? t.allowEggs : t.stopEggs}
             </Quiet>
             <Quiet busy={changing} onClick={() => void change({ locked: !locked })}>
-              {locked ? 'Let anyone with the link visit' : 'Only let people with codes visit'}
+              {locked ? t.unlock : t.lock}
             </Quiet>
             <Confirm
-              label="Make new codes"
-              question="Make new codes? The old ones stop working straight away."
-              yes="Make new ones"
-              no="Keep these"
+              label={t.newCodes}
+              question={t.newCodesAsk}
+              yes={t.newCodesYes}
+              no={t.newCodesNo}
               onYes={async () => {
                 setError('')
                 try {
@@ -304,14 +305,10 @@ function Waiting({ view, ownerKey, saved, refresh }: OwnerProps & { saved: boole
               }}
             />
             <Confirm
-              label="Delete this garden"
-              question={
-                count === 0
-                  ? 'Delete this garden? You can’t get it back.'
-                  : `Delete this garden and the ${count === 1 ? 'egg' : eggs(count)} in it? You can’t get them back.`
-              }
-              yes="Delete it"
-              no="Keep it"
+              label={t.deleteGarden}
+              question={t.deleteAsk(count)}
+              yes={t.deleteIt}
+              no={t.keepIt}
               onYes={async () => {
                 setError('')
                 try {
@@ -339,12 +336,12 @@ function OwnerHunt({ view, ownerKey, updateEggs }: HuntOwner) {
     <Hunt
       id={id}
       eggs={view.eggs ?? []}
-      title={`Happy Easter, ${name}`}
-      intro="Turn the garden and tap any egg you spot. Rest on one to see who it’s from."
+      title={t.happyEaster(name)}
+      intro={t.huntIntro}
       more={
         <>
-          <Quiet onClick={() => go(`/g/${id}`, 'edit')}>Edit garden</Quiet>
-          <Quiet onClick={() => go(`/g/${id}`, 'codes')}>Codes</Quiet>
+          <Quiet onClick={() => go(`/g/${id}`, 'edit')}>{t.editGarden}</Quiet>
+          <Quiet onClick={() => go(`/g/${id}`, 'codes')}>{t.codes}</Quiet>
         </>
       }
       onFound={async (egg) => {
@@ -363,19 +360,15 @@ function OwnerHunt({ view, ownerKey, updateEggs }: HuntOwner) {
       }}
       end={(total) =>
         total === 0 && view.eggs?.length
-          ? { title: 'That was the last egg', body: <p>There’s nothing left to find. The garden is cleared away after {leaves}.</p> }
+          ? { title: t.lastGone, body: <p>{t.lastGoneBody(leaves)}</p> }
           : total === 0
           ? {
-              title: 'No eggs this time',
-              body: (
-                <p>
-                  Nobody hid one before the hunt opened on {huntDay(view.holiday)}. The garden is still yours to look around until {leaves}.
-                </p>
-              ),
+              title: t.noneHidden,
+              body: <p>{t.noneHiddenBody(huntDay(view.holiday), leaves)}</p>,
             }
           : {
-              title: total === 1 ? 'You found the only egg' : `You found all ${total}`,
-              body: <p>The notes stay here until {leaves}, then the garden is cleared away. Save any you want to keep.</p>,
+              title: t.foundAll(total),
+              body: <p>{t.foundAllBody(leaves)}</p>,
             }
       }
     />

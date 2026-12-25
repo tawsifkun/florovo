@@ -32,6 +32,8 @@ const STATEMENTS = [
     version INTEGER NOT NULL,
     locked INTEGER NOT NULL DEFAULT 0
   )`,
+  // Which language a garden was made in, for its link preview. English gardens have no row.
+  'CREATE TABLE IF NOT EXISTS languages (garden_id TEXT PRIMARY KEY, lang TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS hits (bucket TEXT PRIMARY KEY, n INTEGER NOT NULL, expires INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS hits_by_expiry ON hits (expires)',
   'CREATE TABLE IF NOT EXISTS salts (day INTEGER PRIMARY KEY, salt TEXT NOT NULL)',

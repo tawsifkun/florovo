@@ -1,5 +1,7 @@
 import { useRef, useState } from 'preact/hooks'
 import { SITE } from '../shared/garden'
+import { isLang, LANGS } from '../shared/lang'
+import { chooseLang, lang, t, useLang } from './lang'
 import { setSound, soundOn } from './sound'
 import { Visit } from './ui/codes'
 import { Garden } from './ui/garden'
@@ -9,7 +11,33 @@ import { Create, Home, NotFound, Try } from './ui/pages'
 import { Link, usePlace } from './ui/router'
 import { StageContext, useInsets, useScene } from './ui/stage'
 
+/** The browser's own list, laid invisibly over the two letters, so phones open their native picker. */
+function LanguagePicker() {
+  const [, redraw] = useState(0)
+  return (
+    <label class="lang">
+      <span aria-hidden="true">{lang}</span>
+      <select
+        aria-label={t.language}
+        value={lang}
+        onChange={(event) => {
+          const { value } = event.currentTarget
+          // If the words can't be fetched, the list goes back to the language still in use.
+          if (isLang(value)) chooseLang(value).catch(() => redraw((n) => n + 1))
+        }}
+      >
+        {Object.entries(LANGS).map(([value, name]) => (
+          <option key={value} value={value} lang={value}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 export function App() {
+  useLang()
   const { path, step } = usePlace()
   const [help, setHelp] = useState(false)
   const [sound, showSound] = useState(soundOn)
@@ -33,19 +61,20 @@ export function App() {
       </div>
       <canvas ref={canvas} aria-hidden="true" />
       <div class="stage-note" role="status">
-        {stage.trouble === 'unsupported' && <p>This browser can’t draw the 3D garden. Everything else still works.</p>}
-        {stage.trouble === 'offline' && <p>The 3D garden didn’t load. Check your connection and reload the page.</p>}
-        {!stage.scene && !stage.trouble && <span class="hidden">Loading the garden</span>}
+        {stage.trouble === 'unsupported' && <p>{t.noScene}</p>}
+        {stage.trouble === 'offline' && <p>{t.sceneOffline}</p>}
+        {!stage.scene && !stage.trouble && <span class="hidden">{t.loading}</span>}
       </div>
       <header ref={header}>
         <Link to="/" class="wordmark">
           {SITE}
         </Link>
         <div class="tools">
+          <LanguagePicker />
           <button
             type="button"
             class="sound"
-            aria-label="Sound"
+            aria-label={t.sound}
             aria-pressed={sound}
             onClick={() => {
               setSound(!sound)
@@ -55,7 +84,7 @@ export function App() {
             <SoundIcon on={sound} />
           </button>
           <button type="button" class="quiet" aria-haspopup="dialog" onClick={() => setHelp(true)}>
-            How it works
+            {t.howItWorks}
           </button>
         </div>
       </header>

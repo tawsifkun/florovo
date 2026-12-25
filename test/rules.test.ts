@@ -90,7 +90,7 @@ describe('textProblem', () => {
       'Don’t hurt yourself climbing the lemon tree', 'I’ll shoot you a message after lunch', 'Mum is going to kill you when she sees the chocolate',
       'Happy hunting from Scunthorpe', 'The house is spic and span', 'A chink of light', 'Hang yourself a lantern',
       'I’m dyeing eggs', 'Take your life one egg at a time', 'Meet at 10.30, bring 2.5kg of sugar', 'You snigger, I giggle', 'e.g. this one',
-      'ঈস্টারের শুভেচ্ছা', 'Καλό Πάσχα',
+      'ঈস্টারের শুভেচ্ছা', 'Καλό Πάσχα', '¡Felices Pascuas, abuela!', 'Te voy a matar de risa', 'Feliz Páscoa! Você se mata de trabalhar', 'Vi um veado no jardim',
     ]) assert.equal(textProblem(text), null, text)
   })
 
@@ -98,11 +98,11 @@ describe('textProblem', () => {
     for (const text of [
       'https://example.com', 'see WWW.example.org', 'cheap-eggs.com/now', 'mail me@example.net', 't.me/eggs', 'bit.ly/abc',
       'javascript:alert(1)', 'example。com',
-    ]) assert.match(textProblem(text) ?? '', /Links/, text)
+    ]) assert.equal(textProblem(text), 'link', text)
   })
 
   test('refuses threats, taunts and slurs', () => {
-    for (const text of ['kys', 'Kill yourself', 'KILL   YOURSELF!!', 'kill\nyourself', 'I’ll kill you', "I'm going to stab you", 'go die', 'you retard', 'ｋｙｓ'])
-      assert.match(textProblem(text) ?? '', /kinder/, text)
+    for (const text of ['kys', 'Kill yourself', 'KILL   YOURSELF!!', 'kill\nyourself', 'I’ll kill you', "I'm going to stab you", 'go die', 'you retard', 'ｋｙｓ', '¡Mátate!', 'Te voy a matar', 'Ojalá te mueras', 'vai se matar', 'Tomara que você morra'])
+      assert.equal(textProblem(text), 'unkind', text)
   })
 })

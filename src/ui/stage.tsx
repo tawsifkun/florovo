@@ -2,6 +2,7 @@ import { loadSounds } from '../sound'
 import { createContext, type RefObject } from 'preact'
 import { useContext, useEffect, useLayoutEffect, useState } from 'preact/hooks'
 import type { Look, Spot } from '../../shared/garden'
+import { lang } from '../lang'
 import type { GardenSceneApi } from '../scene/types'
 
 /** `trouble` is set when the garden can't be drawn. Forms keep working without it. */
@@ -138,7 +139,7 @@ export function useLook(look: Look | undefined, name?: string) {
       gone = true
       cancelAnimationFrame(frame)
     }
-  }, [scene, look?.tree, look?.flowers, look?.bowl, look?.paint, look?.visitor, look?.extra, look?.sky, name])
+  }, [scene, look?.tree, look?.flowers, look?.bowl, look?.paint, look?.visitor, look?.extra, look?.sky, name, lang])
 }
 
 /** Eggs already welcomed on this visit, by garden, so coming back from another screen doesn't start it all again. */

@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Egg } from '../../shared/garden'
+import { t } from '../lang'
 import { Confirm, Paper, Primary, Quiet, Title, Trouble } from './bits'
 import { EggMark } from './icons'
 import { markMoved } from './router'
@@ -25,6 +26,8 @@ type HuntProps = {
 export function Hunt({ id: hunt, eggs: given, title, intro, onFound, onRemove, end, more }: HuntProps) {
   const { scene, trouble } = useStage()
   const [eggs, setEggs] = useState(given)
+  // The example's notes change language with the page.
+  useEffect(() => setEggs((all) => all.map((egg) => ({ ...egg, message: given.find((one) => one.id === egg.id)?.message ?? egg.message }))), [given])
   const [note, setNote] = useState<Egg | null>(null)
   const [showNotes, setShowNotes] = useState(false)
   const [error, setError] = useState('')
@@ -48,7 +51,7 @@ export function Hunt({ id: hunt, eggs: given, title, intro, onFound, onRemove, e
     }
     setEggs((all) => all.map((e) => (e.id === id ? { ...e, found: true } : e)))
     setNote({ ...egg, found: true })
-    onFound?.(egg).catch(() => setError('That one didn’t save, so it may be back in the garden next time. You can still read it under Notes for now.'))
+    onFound?.(egg).catch(() => setError(t.notSaved))
   }
   /** Whose egg has popped up. The names are here only because the server gave them to the garden's owner. */
   const [peeked, setPeeked] = useState<string | null>(null)
@@ -103,7 +106,7 @@ export function Hunt({ id: hunt, eggs: given, title, intro, onFound, onRemove, e
     <>
       <div ref={tag} class="tag" aria-hidden="true" data-shown={sender ? '' : undefined}>
         <span>
-          from <b>{sender ?? lastSender.current}</b>
+          {t.from} <b>{sender ?? lastSender.current}</b>
         </span>
       </div>
       {done ? (
@@ -113,7 +116,7 @@ export function Hunt({ id: hunt, eggs: given, title, intro, onFound, onRemove, e
           <Trouble>{error}</Trouble>
           {found.length > 0 && (
             <>
-              <h2>Notes</h2>
+              <h2>{t.notes}</h2>
               {notes}
             </>
           )}
@@ -125,26 +128,26 @@ export function Hunt({ id: hunt, eggs: given, title, intro, onFound, onRemove, e
           <p>{intro}</p>
           <div class="score">
             <p role="status">
-              {found.length} of {eggs.length} found
+              {t.foundOf(found.length, eggs.length)}
             </p>
-            <progress value={found.length} max={eggs.length} aria-label="Eggs found" />
+            <progress value={found.length} max={eggs.length} aria-label={t.eggsFound} />
           </div>
           <Trouble>{error}</Trouble>
           <div class="row">
             {trouble ? (
-              <Primary onClick={() => void open(hidden[0]?.id ?? '')}>Open an egg</Primary>
+              <Primary onClick={() => void open(hidden[0]?.id ?? '')}>{t.openAnEgg}</Primary>
             ) : (
               <>
-                <Quiet onClick={() => scene?.hint()}>Give me a hint</Quiet>
+                <Quiet onClick={() => scene?.hint()}>{t.hint}</Quiet>
                 {/* The garden needs a pointer. This is the same hunt for anyone using a keyboard or screen reader. */}
                 <Quiet class="when-focused" onClick={() => void open(hidden[0]?.id ?? '')}>
-                  Open the next egg
+                  {t.openNext}
                 </Quiet>
               </>
             )}
             {found.length > 0 && (
               <Quiet expanded={showNotes} controls="notes" onClick={() => setShowNotes(!showNotes)}>
-                {showNotes ? 'Hide notes' : `Notes (${found.length})`}
+                {showNotes ? t.hideNotes : `${t.notes} (${found.length})`}
               </Quiet>
             )}
             {more}
@@ -181,23 +184,23 @@ function Note({ egg, more, onClose, onRemove }: NoteProps) {
   const [error, setError] = useState('')
   useEffect(() => setError(''), [egg?.id])
   return (
-    <Paper open={egg !== null} onClose={onClose} label={shown ? `A note from ${shown.from}` : 'A note'} class="note">
+    <Paper open={egg !== null} onClose={onClose} label={shown ? t.noteFrom(shown.from) : t.aNote} class="note">
       {shown && (
         <>
           <blockquote>{shown.message}</blockquote>
           <p class="from">
-            from {shown.from}
+            {t.from} {shown.from}
             <EggMark style={shown.style} size={24} />
           </p>
           <Trouble>{error}</Trouble>
-          <Primary onClick={onClose}>{more ? 'Keep looking' : 'Done'}</Primary>
+          <Primary onClick={onClose}>{more ? t.keepLooking : t.done}</Primary>
           {onRemove && (
             <Confirm
               key={shown.id}
-              label="Remove this egg"
-              question="Delete this egg and its note? You can’t get them back."
-              yes="Delete it"
-              no="Keep it"
+              label={t.removeEgg}
+              question={t.removeEggAsk}
+              yes={t.deleteIt}
+              no={t.keepIt}
               onYes={async () => setError(await onRemove(shown))}
             />
           )}

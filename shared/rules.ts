@@ -124,6 +124,17 @@ const REFUSED = [
   '(?:rag|towel)heads?',
   'trann(?:y|ies)',
   'retard(?:s|ed)?',
+  // Spanish
+  '(?:matate|suicidate)(?! de)',
+  '(?:ojala|espero que) te mueras',
+  'te voy a (?:matar|violar|apunalar)(?! de)',
+  'maricon(?:es)?',
+  'sudacas?',
+  // Portuguese
+  '(?:vai se matar|suicide se)(?! de)',
+  '(?:tomara|espero) que (?:voce|vc|tu) morra',
+  'vou te (?:matar|estuprar|esfaquear)(?! de)',
+  'viados?',
 ]
 const REFUSED_WORDS = new RegExp(`(?<![\\p{L}\\p{N}])(?:${REFUSED.join('|')})(?![\\p{L}\\p{N}])`, 'u')
 
@@ -142,14 +153,14 @@ export const tidyCode = (value: unknown) => (typeof value === 'string' ? value.t
 /** "TREE-CODE" style, easy to read aloud. */
 export const showCode = (code: string) => code.toUpperCase().replace(/^(.{4})(?=.)/, '$1-')
 
-/** Why a piece of text can't be used, as a sentence to show the person, or null if it's fine. */
-export function textProblem(text: string): string | null {
+/** Why a piece of text can't be used, or null if it's fine. The sentences to show are in shared/words.ts. */
+export function textProblem(text: string): 'link' | 'unkind' | null {
   const plain = text.normalize('NFKC').replaceAll('。', '.').toLowerCase()
-  if (LINKS.some((link) => link.test(plain))) return 'Links can’t go in the garden. Take it out and try again.'
+  if (LINKS.some((link) => link.test(plain))) return 'link'
   const words = plain
     .normalize('NFD')
     .replace(/[\u0300-\u036F\u200C\u200D'’‘]/g, '')
     .replace(/[\s.,!?*_-]+/gu, ' ')
-  if (REFUSED_WORDS.test(` ${words} `)) return 'That could really hurt someone. Try kinder words.'
+  if (REFUSED_WORDS.test(` ${words} `)) return 'unkind'
   return null
 }
