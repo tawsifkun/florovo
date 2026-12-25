@@ -154,8 +154,10 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   const view = { ...insets }
   let width = 1, height = 1, placed = false
   let touched = false
-  /** How far the town makes room above itself for a firework, 0 to 1. */
+  /** How far the town makes room above itself for a firework: 0 not at all, 1 enough for the front page. */
   let above = 0
+  /** Someone choosing a firework sees all of it, clear of the tower, where the screen is wide enough for that. */
+  const clearing = () => (chosen?.kind === 'firework' ? (width > height ? 1.35 : 1.1) : ambient && !chosen ? 1 : 0)
   /** 0 is the everyday view, 1 the show's. */
   let staged = 0
   let staging: { from: number; to: number; start: number; ms: number } | undefined
@@ -174,7 +176,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     everyday.unit = Math.min((fh - sky) / FRAME_H, fw / FRAME_W)
     everyday.x = v.left + fw / 2
     const middle = v.top + fh / 2, low = v.top + fh - (FRAME_H * everyday.unit) / 2
-    everyday.y = middle + (low - middle) * space
+    everyday.y = middle + (low - middle) * Math.min(1, space)
     // The show: words underneath, the town low, and the rest is sky.
     const words = h * (w < h ? 0.22 : 0.2)
     onStage.unit = Math.min(w / 6.9, h * (w < h ? 0.061 : 0.072))
@@ -302,10 +304,10 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   }
   /** The free sky over the roofs once the town has made room, as a place and a size. */
   function overRoofs(x: number, share: number, out: THREE.Vector3) {
-    frameFor(insets, width, height, 1, 0, planned)
+    frameFor(insets, width, height, clearing() || 1, 0, planned)
     const d = aimCamera(scout, planned, width, height, orbit, 0) + BEHIND, f = free(insets, width, height)
     const unit = height / (2 * tan * d), space = Math.max(60, planned.y - (ROOFS * planned.unit) / orbit.zoom - f.y)
-    const r = Math.min(space * 0.66, f.w * 0.42) * share
+    const r = Math.min(space * 0.6, f.w * 0.42) * share
     through(scout, f.x + f.w / 2 + x * Math.max(0, f.w / 2 - r), f.y + Math.max(r * 1.02, space * 0.52), width, height, d, out)
     return r / unit / BURST_R
   }
@@ -451,7 +453,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     orbit.zoom += (aim.zoom - orbit.zoom) * ease
     const glide = placed && !calm ? 1 - Math.exp(-dt * 7) : 1
     for (const k of ['top', 'right', 'bottom', 'left'] as const) view[k] += (insets[k] - view[k]) * glide
-    above += ((!performing && (chosen?.kind === 'firework' || (ambient && !chosen)) ? 1 : 0) - above) * (calm ? 1 : 1 - Math.exp(-dt * 3.4))
+    above += ((performing ? 0 : clearing()) - above) * (calm ? 1 : 1 - Math.exp(-dt * 3.4))
     if (staging) {
       const k = staging.ms > 0 ? clamp((now - staging.start) / staging.ms, 0, 1) : 1
       staged = staging.from + (staging.to - staging.from) * inOut(k)

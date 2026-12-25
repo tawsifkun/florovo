@@ -24,6 +24,10 @@ type Playing = {
 }
 
 let playing: Playing | null = null
+// Loaded again in the middle of a show: that step in the history is an ordinary one now.
+if ((history.state as { show?: boolean } | null)?.show) history.replaceState({ ...(history.state as object), show: false }, '')
+/** What had the focus when the show began. */
+let before: Element | null = null
 const listeners = new Set<() => void>()
 function put(next: Playing | null) {
   playing = next
@@ -38,7 +42,32 @@ export function useMusic() {
 export function playShow(next: Playing) {
   // A sheet of paper left open would lie on top of the sky.
   document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((sheet) => sheet.close())
+  before = document.activeElement
+  // A step of its own in the history, so a phone's back button leaves the show and not the town.
+  history.pushState({ ...(history.state as object | null), show: true }, '')
   put(next)
+}
+/** Ends it, and then calls `after` with the history as it was before the show. */
+function leave(after: () => void) {
+  put(null)
+  let done = false
+  const finish = () => {
+    if (done) return
+    done = true
+    clearTimeout(timer)
+    removeEventListener('popstate', finish)
+    after()
+    // Whatever page comes back, the keyboard goes on from its heading or from the button that started the show.
+    requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body) return
+      const target = before?.isConnected && before !== document.body ? before : document.querySelector('main h1')
+      ;(target as HTMLElement | null)?.focus({ preventScroll: true })
+    })
+  }
+  const timer = setTimeout(finish, 500)
+  if (!(history.state as { show?: boolean } | null)?.show) return finish()
+  addEventListener('popstate', finish)
+  history.back()
 }
 export const isPlaying = () => playing !== null
 
@@ -188,8 +217,12 @@ function Show({ scene, lead, name, gifts, onEnd }: Playing & { scene: TownScene 
     if (finished.current) return
     finished.current = true
     control.current?.stop()
-    put(null)
-    onEnd(over ? 'over' : struck.current ? 'left' : 'early')
+    leave(() => onEnd(over ? 'over' : struck.current ? 'left' : 'early'))
+  }, [])
+  useEffect(() => {
+    const back = () => end()
+    addEventListener('popstate', back)
+    return () => removeEventListener('popstate', back)
   }, [])
 
   useEffect(() => {
@@ -198,7 +231,11 @@ function Show({ scene, lead, name, gifts, onEnd }: Playing & { scene: TownScene 
     const feed = async () => {
       const given = typeof gifts === 'function' ? await gifts() : gifts
       if (gone) return
-      if (!given) return end()
+      if (!given) {
+        // Not midnight after all, or the town has gone. Nothing has been watched.
+        struck.current = false
+        return end()
+      }
       items.current = given
       control.current?.feed(given, planShow(given))
     }
@@ -342,7 +379,11 @@ function Show({ scene, lead, name, gifts, onEnd }: Playing & { scene: TownScene 
 }
 
 export function ShowLayer() {
-  const { scene } = useStage()
+  const { scene, trouble } = useStage()
   const now = usePlaying()
+  // The town can't be drawn after all, so there is nothing to wait for.
+  useEffect(() => {
+    if (now && trouble) leave(() => now.onEnd('early'))
+  }, [now, trouble])
   return now && scene ? <Show scene={scene} {...now} /> : null
 }

@@ -32,7 +32,9 @@ function written(id: string): { view: TownView; ahead: number } | undefined {
   const view = element?.textContent ? (JSON.parse(element.textContent) as TownView) : undefined
   if (view?.id !== id) return
   const [page] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
-  return { view, ahead: view.now - (performance.timeOrigin + (page?.responseStart ?? 0)) }
+  // Counted back from now: after a computer has slept, `performance.timeOrigin` can be hours behind.
+  const arrived = Date.now() - (performance.now() - (page?.responseStart ?? 0))
+  return { view, ahead: view.now - arrived }
 }
 
 async function ask(id: string, key?: string) {
@@ -61,14 +63,14 @@ async function load(id: string): Promise<Loaded> {
 }
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
-/** Asks until midnight has come on the server too. A town that has gone is an answer as well: null. */
+/** Asks until midnight has come on the server too. A town that has gone is an answer as well: null. So is one that opens much later, when it was this page's clock that was wrong. */
 async function untilOpen(id: string): Promise<Loaded | null> {
   // Every town in a time zone opens at once, so they don't all ask in the same instant.
   await wait(Math.random() * 500)
   for (let pause = 250; ; pause = Math.min(pause * 1.6, 4000)) {
     try {
       const loaded = await load(id)
-      if (loaded.view.open) return loaded
+      if (loaded.view.open || loaded.view.opensAt - loaded.view.now > 5000) return loaded
     } catch (error) {
       if (error instanceof ApiError && (error.code === 'not_found' || error.code === 'locked')) return null
     }
@@ -85,7 +87,7 @@ const NONE: Counts = { firework: 0, lantern: 0, capsule: 0 }
 const canLeave = (step: string) => ['', 'saved', 'codes'].includes(step) || step.endsWith('-sent')
 
 export function Town({ id, step }: { id: string; step: string }) {
-  const { scene } = useStage()
+  const { scene, trouble } = useStage()
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
   const [progress, setProgress] = useState(() => progressOf(id))
@@ -162,6 +164,7 @@ export function Town({ id, step }: { id: string; step: string }) {
       latest.current++
       if (next) setLoaded(next)
       else void refresh(false)
+      if (!next?.view.open) midnight.current = null
       return next
     })
     return midnight.current
@@ -172,21 +175,26 @@ export function Town({ id, step }: { id: string; step: string }) {
       if (how !== 'early') {
         // Watching it again to the middle doesn't undo having seen it all.
         if (how === 'over' || !progressOf(id)) advance(how === 'over' ? 'read' : 'seen')
-        void open()
+        // Looked up once more, for a wish that arrived in the very last moment.
+        void (midnight.current ? midnight.current.then(() => refresh(true)) : open())
       }
       go(path, '', true)
     },
-    [id, open],
+    [id, open, refresh],
   )
 
   // Ten seconds to go: the show takes over by itself, for whoever is looking.
   const ready = waiting && nearly && !!scene && canLeave(step)
   useEffect(() => {
     if (!ready || !view) return
+    const midnightGifts = async () => {
+      const next = await open()
+      return next?.view.open ? itemsOf(next.view) : null
+    }
     const begin = () => {
       const lead = view.opensAt - clock()
       if (document.hidden || isPlaying() || lead < 1200) return
-      playShow({ lead, name: view.isOwner ? view.name : undefined, gifts: async () => itemsOf((await open())?.view ?? view), onEnd: ended })
+      playShow({ lead, name: view.isOwner ? view.name : undefined, gifts: midnightGifts, onEnd: ended })
     }
     begin()
     document.addEventListener('visibilitychange', begin)
@@ -196,6 +204,15 @@ export function Town({ id, step }: { id: string; step: string }) {
   useEffect(() => {
     if (waiting && due && !isPlaying()) void open()
   }, [waiting, due])
+
+  // Someone has kept the page open until the capsules can be dug up.
+  const capsulesDue = usePassed(view?.counts.capsule ? view.capsuleAt : Infinity, clock) && !!view?.open && !view.capsulesOpen
+  useEffect(() => {
+    if (!capsulesDue) return
+    void refresh(true)
+    const timer = setInterval(() => void refresh(true), 5000)
+    return () => clearInterval(timer)
+  }, [capsulesDue, refresh])
 
   const name = view?.name
   /** What the owner is trying out, until it is saved or put back. */
@@ -274,7 +291,7 @@ export function Town({ id, step }: { id: string; step: string }) {
         <Waiting {...owner} saved={step === 'saved'} />
       ) : digging && view.capsules ? (
         <Dig view={view} capsules={view.capsules} onRemove={remove} />
-      ) : seen || !scene ? (
+      ) : seen || trouble ? (
         <After {...owner} onRemove={remove} onWatched={ended} read={progress === 'read'} onRead={() => advance('read')} />
       ) : (
         <Late {...owner} onWatched={ended} />

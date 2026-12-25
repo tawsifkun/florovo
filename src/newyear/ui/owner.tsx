@@ -233,6 +233,7 @@ export const LEAD = 5000
 
 /** Midnight has passed and the show hasn't been seen yet. */
 export function Late({ view, onWatched }: TownProps & { onWatched: (how: Ending) => void }) {
+  const { scene } = useStage()
   const gifts = view.gifts ?? []
   useMusic()
   const start = () => {
@@ -247,7 +248,7 @@ export function Late({ view, onWatched }: TownProps & { onWatched: (how: Ending)
         <p>{w.lasts(Math.max(1, Math.round((planShow(gifts).end + LEAD) / 60_000)))}</p>
       </div>
       <div class="row even">
-        <Primary icon={<PlayIcon />} onClick={start}>
+        <Primary icon={<PlayIcon />} disabled={!scene} onClick={start}>
           {w.startShow}
         </Primary>
         {gifts.length > 0 && <Quiet onClick={() => onWatched('left')}>{w.justRead}</Quiet>}
@@ -266,6 +267,7 @@ type AfterProps = TownProps & {
 }
 export function After(props: AfterProps) {
   const { view, onRemove, onWatched, read, onRead } = props
+  const { scene } = useStage()
   const { id, name, counts } = view
   const gifts = view.gifts ?? []
   const link = `${location.origin}/newyear/t/${id}`
@@ -287,7 +289,7 @@ export function After(props: AfterProps) {
       )}
       <div>
         <div class="tiles">
-          {!tools.trouble && (
+          {scene && (
             <Quiet
               icon={<AgainIcon />}
               onClick={() => {

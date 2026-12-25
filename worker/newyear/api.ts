@@ -14,6 +14,13 @@ import { TOWN_PROBLEMS } from './words.ts'
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
+const UNSEEN = /\p{Default_Ignorable_Code_Point}/gu
+/** Characters nobody can see could hide a link or an insult from the filter, or make a gift that looks empty. So the text has to pass without them too. */
+function readPlain(...[value, ...rest]: Parameters<typeof readText>): string {
+  if (typeof value === 'string') readText(value.replace(UNSEEN, ''), ...rest)
+  return readText(value, ...rest)
+}
+
 async function requireTown(env: Env, id: string): Promise<TownRow> {
   const town = await findTown(env, id)
   if (!town) throw problems.noGarden()
@@ -35,7 +42,7 @@ async function requireMark(request: Request, town: TownRow): Promise<string> {
 
 async function createTown(request: Request, env: Env): Promise<Response> {
   const body = await readBody(request)
-  const name = readText(body.name, TOWN_LIMITS.name, 'gardenName')
+  const name = readPlain(body.name, TOWN_LIMITS.name, 'gardenName')
   const look = parseTownLook(body.look)
   if (!look) throw new Problem(400, 'look', 'bad_request')
   let moments: ReturnType<typeof momentsIn>
@@ -46,7 +53,8 @@ async function createTown(request: Request, env: Env): Promise<Response> {
   }
   const now = Date.now()
   if (moments.opensAt <= now) throw new Problem(400, 'past', 'past')
-  if (!(await take(request, env, now, [{ name: 'town', limit: 20, window: DAY }]))) throw new Problem(429, 'manyGardens', 'slow_down')
+  // Phone networks put thousands of people behind one address, and all of this happens in a few days.
+  if (!(await take(request, env, now, [{ name: 'town', limit: 100, window: DAY }]))) throw new Problem(429, 'manyGardens', 'slow_down')
 
   const key = randomKey()
   const keyHash = await sha256(key)
@@ -86,13 +94,14 @@ async function sendGift(request: Request, env: Env, id: string): Promise<Respons
   const { tally } = await countGifts(env, town, before, Date.now())
   const refused = refusal(town, group, tally, isOwner, Date.now())
   if (refused) throw refused
-  const from = readText(body.from, TOWN_LIMITS.from, 'eggFrom')
-  const message = readText(body.message, roomFor(gift.kind), 'eggNote', true)
+  const from = readPlain(body.from, TOWN_LIMITS.from, 'eggFrom')
+  const message = readPlain(body.message, roomFor(gift.kind), 'eggNote', true)
 
   const room = roomIn(group, isOwner)
   // The owner has a few capsules and no more, so only friends are counted by connection.
   const taken = isOwner ? [] : await take(request, env, Date.now(), [
-    { name: 'gift', limit: 30, window: HOUR },
+    // High, because a phone network can put a whole city behind one connection on New Year's Eve.
+    { name: 'gift', limit: 200, window: HOUR },
     // A whole family or party can share one connection, so it can fill a third of a town.
     { name: `${group}-here`, scope: id, limit: Math.ceil(room.all / 3), window: DAY },
   ])

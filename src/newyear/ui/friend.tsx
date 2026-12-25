@@ -52,7 +52,7 @@ export function Friend(props: FriendProps) {
 
   if (sent && kind) return <Sent {...props} kind={kind} />
   if (kind && can) return <SendGift view={view} step={step} refresh={refresh} update={update} />
-  if (view.open) return <Morning {...props} />
+  if (view.open) return <Morning {...props} missed={!!kind && kind !== 'capsule' && step.endsWith('-write')} />
   if (soon) return <Nearly {...props} />
 
   const path = `/newyear/t/${id}`
@@ -188,7 +188,7 @@ function Nearly({ view, clock }: FriendProps) {
 }
 
 /** Midnight has come. The sky can be watched, but the words belong to the owner. */
-function Morning({ view, seen, onWatched }: FriendProps) {
+function Morning({ view, seen, onWatched, missed }: FriendProps & { missed: boolean }) {
   const { scene } = useStage()
   const { id, name, counts, left } = view
   useMusic()
@@ -199,6 +199,11 @@ function Morning({ view, seen, onWatched }: FriendProps) {
   return (
     <div class="step" key="morning">
       <Title>{seen ? w.skyOver(name) : w.townOf(name)}</Title>
+      {missed && (
+        <p role="alert" class="strong">
+          {w.missed}
+        </p>
+      )}
       <p>{seen ? w.skyOverBody(name) : `${w.wentUp(name, counts)} ${scene ? w.wordless(name) : ''}`}</p>
       {scene && !seen && (
         <Primary icon={<PlayIcon />} onClick={watch}>

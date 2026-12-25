@@ -138,9 +138,9 @@ describe('making a town', () => {
     assert.equal((await call('PATCH', town.path, { key: town.key, body: { tz: 'Pacific/Kiritimati' } })).status, 400)
   })
 
-  test('20 a day from one connection, counted apart from gardens', async () => {
+  test('100 a day from one connection, counted apart from gardens', async () => {
     const ip = newIp()
-    await times(20, () => build({}, { ip }))
+    for (let i = 0; i < 5; i++) await times(20, () => build({}, { ip }))
     assert.deepEqual(refusal(await call('POST', '/api/towns', { ip, body: newTown })), [429, 'slow_down'])
     assert.equal((await call('POST', '/api/gardens', { ip, body: { name: 'Maya', look: DEFAULT_LOOK, tz: TZ, holiday: 'easter' } })).status, 201)
     await build({}, { ip, at: CHRISTMAS + DAY })
@@ -356,6 +356,17 @@ describe('what people send', () => {
     }))
     assert.deepEqual((await view(town)).counts, { firework: 0, lantern: 0, capsule: 0 })
   })
+
+  test('can’t hide anything behind characters nobody sees, while emoji and other scripts keep theirs', async () => {
+    const town = await build()
+    for (const message of ['evil.\u200Dcom', 'evil.\uFE0Fcom', 'evil.c\u034Fom', 'evil.c\u{E0020}om', 'k\uFE0Fys', '\uFE0F', '\u{E0020}\u034F']) {
+      assert.equal((await send(town, { ...FIREWORK, message })).status, 400, JSON.stringify(message))
+    }
+    assert.equal((await send(town, { ...FIREWORK, from: '\uFE0F' })).status, 400)
+    const kind = 'Love \u2764\uFE0F from all of us \u{1F469}\u200D\u{1F467}'
+    await mustSend(town, { ...FIREWORK, message: kind })
+    assert.equal((await view(town, { key: town.key, at: opensAt })).gifts[0].message, kind)
+  })
 })
 
 describe('limits', () => {
@@ -416,7 +427,7 @@ describe('limits', () => {
     assert.deepEqual(refusal(await send(town, CAPSULE, { key: town.key })), [409, 'full'])
   })
 
-  test('one connection can fill a third of a town and send 30 an hour, and a gift that isn’t taken costs nothing', async () => {
+  test('one connection can fill a third of a town and send 200 an hour, and a gift that isn’t taken costs nothing', async () => {
     const used = async () => (await rows('SELECT COALESCE(SUM(n), 0) AS n FROM hits'))[0].n
     const ip = '2001:db8:7:7::1'
     const towns = [await build(), await build()]
@@ -426,6 +437,11 @@ describe('limits', () => {
     await mustSend(towns[0]!, LANTERN, { ip: '2001:db8:7:8::1' })
     // Capsules have a count of their own, inside the same hour.
     await times(10, () => mustSend(towns[0]!, CAPSULE, { ip }))
+    for (let i = 0; i < 5; i++) {
+      const next = await build()
+      await times(20, () => mustSend(next, FIREWORK, { ip }))
+      await times(14, () => mustSend(next, CAPSULE, { ip }))
+    }
     assert.deepEqual(refusal(await send(towns[1]!, FIREWORK, { ip })), [429, 'slow_down'])
     await mustSend(towns[1]!, FIREWORK, { ip, at: CHRISTMAS + HOUR })
     // The owner isn't held back by a busy house.

@@ -200,7 +200,7 @@ const en = {
   digTitle: 'It’s time to dig',
   digBody: (n: number) => (n === 1 ? 'One prediction for 2027 is buried here. See if it came true.' : `${n} predictions for 2027 are buried here. See which ones came true.`),
   digFirst: 'Dig one up',
-  digNext: (left: number) => `Dig up another (${left} left)`,
+  digNext: (left: number) => `Dig up another (${left}\u00A0left)`,
   digging: 'Digging…',
   allDug: 'Every prediction is out',
   allDugBody: (leaves: string) => `They stay here until ${leaves}, then the town is cleared away.`,
@@ -257,14 +257,16 @@ const en = {
   sentCapsule: 'It’s buried',
   sentCapsuleBody: (name: string) => `${name} can dig it up on ${CAPSULES_OPEN}.`,
   ownSentBody: (left: number): string => (left === 0 ? `See you on ${CAPSULES_OPEN}. That was your last one.` : `See you on ${CAPSULES_OPEN}.`),
-  sendAnother: (left: number) => `Send another (${left} left)`,
-  buryAnother: (left: number) => `Bury another (${left} left)`,
+  sendAnother: (left: number) => `Send another (${left}\u00A0left)`,
+  buryAnother: (left: number) => `Bury another (${left}\u00A0left)`,
   backToTown: 'Back to the town',
   hasStopped: (name: string) => `${name} has stopped taking new ones. You can still come back at midnight and watch the sky.`,
   noRoom: `This town is full. All ${TOWN_LIMITS.sky} places in the snow are taken.`,
   allYours: `All ${TOWN_LIMITS.eachSky} of yours are in the snow. Come back at midnight and watch them go up.`,
 
   // A friend, once midnight has come
+  /** Someone was still writing when midnight came. */
+  missed: 'Midnight came first, so your wish wasn’t sent.',
   wentUp: (name: string, counts: Counts) => (counts.firework + counts.lantern === 0 ? `Midnight has come to ${townOf(name)}.` : `${gifts(counts)} went up over ${townOf(name)} at midnight.`),
   wordless: (name: string) => `You can watch the same sky. The names and wishes are only for ${name}.`,
   watchSky: (name: string) => `Watch ${whose(name)} sky`,

@@ -9,7 +9,7 @@ const fireworks = (n: number) => (n === 1 ? '1 fogo de artifício' : `${n} fogos
 const lanterns = (n: number) => (n === 1 ? '1 lanterna' : `${n} lanternas`)
 const gifts = ({ firework, lantern }: Counts) => [firework && fireworks(firework), lantern && lanterns(lantern)].filter(Boolean).join(' e ')
 const sky = ({ firework, lantern }: Counts) => firework + lantern
-const remain = (n: number) => (n === 1 ? 'resta 1' : `restam ${n}`)
+const remain = (n: number) => (n === 1 ? 'resta\u00A01' : `restam\u00A0${n}`)
 
 /** Browsers only know cities by their English names, and Salvador as Bahia. */
 const CITIES: Record<string, string> = {
@@ -228,6 +228,7 @@ const pt: TownWords = {
   noRoom: `Esta cidadezinha está cheia. Os ${TOWN_LIMITS.sky} lugares na neve estão ocupados.`,
   allYours: `Os ${TOWN_LIMITS.eachSky} que você podia mandar já estão na neve. Volte à meia-noite para ver todos subirem.`,
 
+  missed: 'A meia-noite chegou antes, e seu desejo não foi enviado.',
   wentUp: (name, counts) =>
     sky(counts) === 0 ? `Já é meia-noite na cidadezinha de ${name}.` : `À meia-noite, ${gifts(counts)} ${sky(counts) === 1 ? 'subiu' : 'subiram'} sobre a cidadezinha de ${name}.`,
   wordless: (name) => `Você pode ver o mesmo céu. Os nomes e os desejos são só para ${name}.`,

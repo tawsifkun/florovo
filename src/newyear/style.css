@@ -14,7 +14,8 @@
 .page {
   transition:
     opacity 480ms var(--ease) 420ms,
-    visibility 0s 420ms;
+    /* At once, or its heading couldn't take the focus. */
+    visibility 0s;
 }
 .page[inert] {
   opacity: 0;
