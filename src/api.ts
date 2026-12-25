@@ -15,7 +15,7 @@ export class ApiError extends Error {
 export const messageOf = (error: unknown) =>
   error instanceof ApiError ? error.message : t.broken
 
-async function call<T>(method: string, path: string, key?: string, body?: unknown, root = '/api/gardens'): Promise<T> {
+export async function call<T>(method: string, path: string, key?: string, body?: unknown, root = '/api/gardens'): Promise<T> {
   // The server explains what went wrong in this language.
   const headers: Record<string, string> = { 'Accept-Language': lang }
   if (key) headers.Authorization = `Bearer ${key}`

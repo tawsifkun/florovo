@@ -1,10 +1,28 @@
 import preact from '@preact/preset-vite'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { SITE } from './shared/garden.ts'
 import { COMMON } from './shared/words.ts'
+import { midnightButton } from './scripts/midnight.mjs'
+
+/** The New Year edition is a page of its own, so neither edition loads the other's code. In production worker/page.ts does this. */
+const newYearPages: Plugin = {
+  name: 'new-year-pages',
+  configureServer(server) {
+    server.middlewares.use((request, _response, next) => {
+      if (/^\/newyear(?:[/?#]|$)/.test(request.url ?? '')) request.url = '/newyear.html'
+      next()
+    })
+  },
+}
 
 export default defineConfig({
-  plugins: [preact(), { name: 'site-name', transformIndexHtml: (html) => html.replaceAll('%SITE%', SITE).replaceAll('%HEADLINE%', COMMON.en.headline) }],
+  plugins: [
+    preact(),
+    { name: 'site-name', transformIndexHtml: (html) => html.replaceAll('%SITE%', SITE).replaceAll('%HEADLINE%', COMMON.en.headline) },
+    newYearPages,
+    midnightButton(),
+  ],
+  build: { rolldownOptions: { input: ['index.html', 'newyear.html'] } },
   // `npm run dev:api` runs the Worker and its local database; the dev site forwards /api to it.
-  server: { proxy: { '/api': 'http://127.0.0.1:8788' } },
+  server: { proxy: { '/api': `http://127.0.0.1:${process.env.API_PORT ?? 8788}` } },
 })

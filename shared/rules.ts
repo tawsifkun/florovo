@@ -15,9 +15,11 @@ export function isHoliday(value: unknown): value is Holiday {
  * This looks for the first minute that carries the holiday's date instead of computing "00:00 minus the offset",
  * because clocks change on Easter 2027 in Europe and in a few places (Beirut, the Azores) 00:00 never happens.
  */
-export function opensAt(holiday: Holiday, timeZone: string): number {
+export const opensAt = (holiday: Holiday, timeZone: string): number => startOfDay(HOLIDAYS[holiday].date, timeZone)
+
+/** Epoch ms at which a "YYYY-MM-DD" date begins in an IANA time zone. Throws a RangeError if the zone isn't one. */
+export function startOfDay(date: string, timeZone: string): number {
   if (typeof timeZone !== 'string' || !/^[A-Za-z]/.test(timeZone)) throw new RangeError('Unknown time zone')
-  const { date } = HOLIDAYS[holiday]
   const format = new Intl.DateTimeFormat('en-US', {
     timeZone, calendar: 'gregory', numberingSystem: 'latn', year: 'numeric', month: '2-digit', day: '2-digit',
   })
@@ -36,7 +38,7 @@ export function opensAt(holiday: Holiday, timeZone: string): number {
   return utcMidnight + after * MINUTE
 }
 
-function record(value: unknown): Record<string, unknown> | null {
+export function record(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null
 }
 

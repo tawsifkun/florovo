@@ -38,8 +38,8 @@ function safe(kind: 'localStorage' | 'sessionStorage') {
   }
 }
 
-const local = safe('localStorage')
-const session = safe('sessionStorage')
+export const local = safe('localStorage')
+export const session = safe('sessionStorage')
 
 /** A garden this browser owns. */
 export type Owned = { id: string; key: string; name: string }
@@ -78,7 +78,7 @@ export const clearArrivedKey = (id: string) => session.remove(arrived(id))
 
 /** Takes `#k=` out of the address bar so the key can't be shared by accident. */
 export function takeKeyFromAddress() {
-  const id = /^\/g\/([a-z0-9-]+)\/?$/.exec(location.pathname)?.[1]
+  const id = /^\/(?:g|newyear\/t)\/([a-z0-9-]+)\/?$/.exec(location.pathname)?.[1]
   const key = /^#k=([\w-]{1,128})$/.exec(location.hash)?.[1]
   if (!location.hash.startsWith('#k=')) return
   if (id && key) session.set(arrived(id), key)

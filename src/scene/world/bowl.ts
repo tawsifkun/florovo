@@ -28,7 +28,8 @@ const PROFILE: [number, number][] = [
   [3.1, 0.145], [3.06, 0.08], [3.045, 0.0], [3.03, -0.2],
 ]
 
-export function buildBowl(kit: Kit, look: Look['bowl'], paint: Look['paint']) {
+/** `paint` is one of the garden's decorations, or a brush of the caller's own. */
+export function buildBowl(kit: Kit, look: Look['bowl'], paint: Look['paint'] | Brushwork) {
   const g = GLAZES[look]
   const curve = new THREE.CatmullRomCurve3(PROFILE.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal')
   const rows = 72, cols = kit.high ? 96 : 64
@@ -71,7 +72,7 @@ function canvas(w: number, h: number) {
   return { c, x: c.getContext('2d')! }
 }
 
-function drawGlaze(kit: Kit, g: Glaze, vAt: (y: number) => number, paint: Look['paint'], brush: [string, string]) {
+function drawGlaze(kit: Kit, g: Glaze, vAt: (y: number) => number, paint: Look['paint'] | Brushwork, brush: [string, string]) {
   const W = kit.high ? 2048 : 1536, H = W / 8
   const rand = rng(77)
   const a = canvas(W, H), b = canvas(W / 2, H / 2)
@@ -130,7 +131,7 @@ function drawGlaze(kit: Kit, g: Glaze, vAt: (y: number) => number, paint: Look['
     // From here on one unit is one unit on the bowl's wall, with y running down from just under the lip.
     a.x.save()
     a.x.transform(W / AROUND, 0, 0, px, 0, Y(0.03))
-    PAINT[paint](a.x, brush[0], brush[1], hex(g.glaze).getStyle())
+    ;(typeof paint === 'function' ? paint : PAINT[paint])(a.x, brush[0], brush[1], hex(g.glaze).getStyle())
     a.x.restore()
   }
   // Clouding inside the glaze, over the brushwork too.
@@ -195,9 +196,9 @@ function drawGlaze(kit: Kit, g: Glaze, vAt: (y: number) => number, paint: Look['
 const vSpan = (vAt: (y: number) => number) => 1 / ((vAt(-0.22) - vAt(-0.72)) / Math.hypot(0.47, 0.5))
 
 /** Length of the wall all the way round, just under the lip. Every pattern repeats a whole number of times in it. */
-const AROUND = 19.6
+export const AROUND = 19.6
 
-type Brushwork = (x: CanvasRenderingContext2D, main: string, second: string, glaze: string) => void
+export type Brushwork = (x: CanvasRenderingContext2D, main: string, second: string, glaze: string) => void
 const PAINT: Record<Exclude<Look['paint'], 'plain'>, Brushwork> = {
   bands(x, main, second) {
     band(x, main, 0.1, 0.03, 1)
@@ -263,7 +264,7 @@ const PAINT: Record<Exclude<Look['paint'], 'plain'>, Brushwork> = {
 }
 
 /** One turn of the wheel with a loaded brush: a line that swells and wavers. */
-function band(x: CanvasRenderingContext2D, colour: string, y: number, w: number, seed: number) {
+export function band(x: CanvasRenderingContext2D, colour: string, y: number, w: number, seed: number) {
   const n = 196, edge = (i: number, side: number) => {
     const a = (i / n) * Math.PI * 2
     return y + side * w * (0.5 + 0.09 * Math.sin(a * 9 + seed + side)) + 0.005 * Math.sin(a * 5 + seed * 2) + 0.004 * Math.sin(a * 23 + seed)

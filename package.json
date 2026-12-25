@@ -11,6 +11,10 @@
     "dev:api": "mkdir -p dist && wrangler dev --port 8788 --persist-to .wrangler/dev",
     "build": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json && vite build",
     "start": "npm run build && wrangler dev --port 4183",
+    "newyear": "API_PORT=8789 vite --port 5184 --strictPort",
+    "newyear:api": "mkdir -p dist && wrangler dev --port 8789 --persist-to .wrangler/newyear",
+    "newyear:start": "npm run build && wrangler dev --port 4184 --persist-to .wrangler/newyear-built",
+    "midnight": "node scripts/midnight.mjs",
     "test": "node --test 'test/*.test.ts'",
     "deploy": "npm run build && wrangler deploy"
   },
