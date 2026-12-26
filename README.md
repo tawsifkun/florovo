@@ -2,11 +2,23 @@
 
 Decorate a tiny 3D garden and share its link. Friends paint an egg, write a note and hide it in the grass. On Easter morning you go and find them.
 
+For New Year it's a tiny snowy town instead. Friends send fireworks with a wish inside, and at midnight they all go up.
+
 ![The Florovo front page: a cherry tree, a rabbit and painted eggs growing in a ceramic bowl](docs/screenshots/home.jpg)
+
+![The New Year front page: a golden firework over a snowy town with a clock tower, an ice rink and a fox](docs/screenshots/newyear-home.jpg)
+
+## Easter garden
 
 | Paint an egg | Find it on Easter | Read the note |
 |---|---|---|
 | ![Choosing a pattern for an egg](docs/screenshots/paint.jpg) | ![Three painted eggs lying in a garden](docs/screenshots/hunt.jpg) | ![An opened egg with a note from a friend](docs/screenshots/note.jpg) |
+
+## New Year town
+
+| Pick a firework | Watch midnight arrive | Read the wish |
+|---|---|---|
+| ![Choosing a heart-shaped firework for a friend's town](docs/screenshots/newyear-firework.jpg) | ![2027 written in golden sparks over a snowy town](docs/screenshots/newyear-midnight.jpg) | ![A red firework with a friend's name in it and their wish underneath](docs/screenshots/newyear-wish.jpg) |
 
 ## Features
 
@@ -28,6 +40,8 @@ Decorate a tiny 3D garden and share its link. Friends paint an egg, write a note
 `/newyear` is a second page in the same site. You build a tiny snowy town, and friends send fireworks and lanterns with a wish inside, or bury a time capsule with a prediction. At midnight on New Year's Eve, in the owner's own time zone, everything goes up one by one with its wish underneath. The capsules open on December 31, 2027.
 
 It shares the Worker, the database and the building blocks with the garden, but each page loads only its own code. New towns stop on January 1, 2027, and from then on the page leads to the Easter garden. How it all works is in [docs/NEWYEAR.md](docs/NEWYEAR.md).
+
+![Building a town with tall houses, a market and a bear under the northern lights](docs/screenshots/newyear-build.jpg)
 
 To work on it, run these in two terminals and open http://localhost:5184/newyear:
 
