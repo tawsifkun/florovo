@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { TownLook } from '../../../../shared/newyear'
-import { ball, clamp, type Geo, hex, type Kit, merge, mix, noise, paint, type Paint, place, sheet, slab, smooth, tube, type Vec } from '../../../scene/world/kit'
+import { ball, clamp, type Geo, hex, type Kit, merge, mix, noise, type Paint, place, sheet, slab, smooth, tube, type Vec } from '../../../scene/world/kit'
+import { paint } from '../quick'
 import { blanket, snowPaint, stuff } from './ground'
 import { block, type Face, icicles, plaster, ring, stand, stone, wood, Yard } from './houses'
 import { ALWAYS, buildHalos, glass, type Halo, LAMPLIGHT, type Light, setOrder, shine } from './lamps'

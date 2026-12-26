@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { rng } from '../../../scene/util'
+import { job, type Slowly } from '../slowly'
 import type { Quality } from '../types'
-import { drawNumerals, type Numerals } from './numerals'
+import { drawNumerals, needsFont, type Numerals } from './numerals'
 import { BODY_BLEND, bodyFragment, bodyVertex, LIGHT_BLEND, sparkFragment, yearVertex } from './shaders'
 import { strokeGeometry } from './sparks'
 
@@ -33,10 +34,10 @@ export function yearText(quality: Quality, calm: boolean, view: THREE.IUniform<T
   let clock = Infinity, gone = false
 
   /** Works out where the sparks belong. Once with whatever font there is, and again when the real one has arrived. */
-  function prepare(text: string) {
-    const real = !document.fonts || document.fonts.check('400 64px "Young Serif"', text)
+  function* prepare(text: string): Slowly {
+    const real = !needsFont(text) || !document.fonts || document.fonts.check('400 64px "Young Serif"', text)
     if (made?.text === text && (made.real || !real)) return
-    const n = drawNumerals(text, outline, inside)
+    const n = yield* drawNumerals(text, outline, inside)
     made = { text, real, n }
     const r = rng(text.length * 77 + 5), p = n.points
     const count = Math.min(most, n.count)
@@ -60,17 +61,23 @@ export function yearText(quality: Quality, calm: boolean, view: THREE.IUniform<T
     u.uTall.value = n.tall
     u.uPad.value.set(...n.picture.span)
   }
+  let ahead: { text: string; work: ReturnType<typeof job> } | undefined
 
   return {
     group,
     get busy() { return clock !== Infinity },
-    prepare(text: string) {
-      prepare(text)
-      document.fonts?.load('400 64px "Young Serif"', text).then(() => { if (!gone && clock === Infinity) prepare(text) }, () => {})
+    /** Bit by bit, between the frames: it takes a slow phone a tenth of a second. */
+    async prepare(text: string) {
+      if (gone || ahead?.text === text) return
+      const { work } = (ahead = { text, work: job(prepare(text)) })
+      await work.grow(4)
+      if (!needsFont(text)) return
+      document.fonts?.load('400 64px "Young Serif"', text).then(() => { if (!gone && clock === Infinity) job(prepare(text)).finish() }, () => {})
     },
     /** `hold` is how many seconds it can be read. */
     write(text: string, at: THREE.Vector3, width: number, hold: number) {
-      prepare(text)
+      ahead?.work.finish()
+      job(prepare(text)).finish()
       u.uAt.value.copy(at)
       u.uWidth.value = width
       u.uLet.value = GATHER + hold
@@ -101,6 +108,7 @@ export function yearText(quality: Quality, calm: boolean, view: THREE.IUniform<T
     },
     dispose() {
       gone = true
+      ahead?.work.drop()
       geometry.dispose()
       body.geometry.dispose()
       sparks.material.dispose()

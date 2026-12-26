@@ -1,7 +1,8 @@
-import { Group, MeshStandardMaterial } from 'three'
+import { Group, Mesh, MeshStandardMaterial, SkinnedMesh } from 'three'
 import type { TownLook } from '../../../shared/newyear'
 import { buildBowl } from '../../scene/world/bowl'
 import { Kit, Paints } from '../../scene/world/kit'
+import { job, type Slowly } from './slowly'
 import type { Quality, Town } from './types'
 import { decoration } from './world/brushes'
 import { buildTownExtra } from './world/extras'
@@ -19,11 +20,14 @@ type Alive = { tick?(time: number): void; setMood?(mood: Mood): void }
 type Part = {
   /** The part is rebuilt when this changes. Null leaves it out. */
   key: (look: TownLook, sign: boolean) => string | null
-  build: (kit: Kit, look: TownLook, sign: boolean) => Alive | void
+  build: (kit: Kit, look: TownLook, sign: boolean) => Alive | void | Slowly
+  /** What usually stands behind other things is drawn after them, so the chip doesn't paint what gets covered. */
+  after?: number
 }
 type Live = Alive & { key: string | null; kit?: Kit }
 
-export function buildTown(first: TownLook, quality: Quality, firstName?: string): Town {
+/** The town is empty at first: grow() builds it bit by bit, finish() in one go. `made` is told of every part as soon as it stands. */
+export function buildTown(first: TownLook, quality: Quality, firstName?: string, made?: (part: Group) => void): Town {
   const group = new Group(), blockers: Kit['blockers'] = [], paints = new Paints()
   let write: ((name: string) => void) | undefined
   let street: Street = { lights: [], hooks: [] }, tower: Tower | undefined
@@ -37,10 +41,10 @@ export function buildTown(first: TownLook, quality: Quality, firstName?: string)
       glaze.emissiveMap = glaze.map
       glaze.emissive.set('#ffffff')
       glaze.emissiveIntensity = 0.12
-    } },
-    { key: (l) => l.houses, build: (k, l) => { street = buildHouses(k, l.houses) } },
+    }, after: 4 },
+    { key: (l) => l.houses, after: 1, build: function* (k, l) { street = yield* buildHouses(k, l.houses) } },
     {
-      key: (l) => l.tower,
+      key: (l) => l.tower, after: 2,
       build: (k, l) => {
         tower = buildTower(k, l.tower)
         tower.setClock(left)
@@ -48,7 +52,7 @@ export function buildTown(first: TownLook, quality: Quality, firstName?: string)
       },
     },
     {
-      key: (l, s) => `${l.houses} ${l.tower} ${l.extra} ${l.trees === 'lights'} ${s}`,
+      key: (l, s) => `${l.houses} ${l.tower} ${l.extra} ${l.trees === 'lights'} ${s}`, after: 3,
       build: (k, l, s) => buildGround(k, l.extra, s, [...LAMPLIGHT, ...street.lights, ...tower!.lights, ...(l.trees === 'lights' ? TREELIGHT : [])]),
     },
     { key: (l) => `${l.houses} ${l.tower}`, build: (k) => buildStrings(k, tower!.hook, street.hooks) },
@@ -62,33 +66,49 @@ export function buildTown(first: TownLook, quality: Quality, firstName?: string)
   const { uLit, uClock } = lit(new Kit(true, paints))
   let clock = 0, left = 300_000, mood: Mood = 'calm', gifts = 0
 
-  function update(look: TownLook, name?: string) {
+  function* change(look: TownLook, name?: string): Slowly {
     const label = name?.trim() ?? '', sign = label !== ''
-    parts.forEach((part, i) => {
+    for (const [i, part] of parts.entries()) {
       const key = part.key(look, sign), old = live[i]!
-      if (key === old.key) return
+      if (key === old.key) continue
       const next: Live = { key }
       if (key !== null) {
-        const kit = (next.kit = new Kit(quality === 'high', paints)), made = part.build(kit, look, sign)
-        if (made) {
-          next.tick = made.tick?.bind(made)
-          next.setMood = made.setMood?.bind(made)
+        const kit = (next.kit = new Kit(quality === 'high', paints)), begun = part.build(kit, look, sign)
+        if (begun && 'next' in begun) yield* begun
+        else if (begun) {
+          next.tick = begun.tick?.bind(begun)
+          next.setMood = begun.setMood?.bind(begun)
           if (mood !== 'calm') next.setMood?.(mood)
         }
+        kit.group.traverse((o) => { if (part.after && o instanceof Mesh && !o.material.transparent) o.renderOrder = part.after })
         group.add(kit.group)
+        if (made) {
+          yield
+          made(kit.group)
+          yield
+          // The first picture asks for these, all at once.
+          kit.group.traverse((o) => { if (o instanceof Mesh && !(o instanceof SkinnedMesh) && o.frustumCulled && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere() })
+        }
       }
       for (const o of old.kit?.blockers ?? []) blockers.splice(blockers.indexOf(o), 1)
       blockers.push(...(next.kit?.blockers ?? []))
       old.kit?.dispose()
       live[i] = next
-    })
+      yield
+    }
     if (label) write?.(label)
     for (const p of live) p.tick?.(clock)
   }
-  update(first, firstName)
+  const begin = job(change(first, firstName))
 
   return {
-    group, blockers, update,
+    group, blockers,
+    grow: () => begin.grow(),
+    finish: begin.finish,
+    update(look, name) {
+      begin.finish()
+      job(change(look, name)).finish()
+    },
     tick(time) {
       const dt = Math.min(0.1, Math.max(0, time - clock))
       clock = uClock.value = time
@@ -110,6 +130,7 @@ export function buildTown(first: TownLook, quality: Quality, firstName?: string)
       for (const p of live) p.setMood?.(next)
     },
     dispose() {
+      begin.drop()
       for (const p of live) p.kit?.dispose()
       paints.dispose()
       group.removeFromParent()

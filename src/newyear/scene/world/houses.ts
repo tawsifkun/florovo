@@ -1,7 +1,9 @@
 import * as THREE from 'three'
 import type { TownLook } from '../../../../shared/newyear'
+import type { Slowly } from '../slowly'
 import { rng } from '../../../scene/util'
-import { ball, clamp, type Geo, hex, type Kit, merge, mix, noise, paint, type Paint, place, sheet, smooth, tube, type Vec } from '../../../scene/world/kit'
+import { ball, clamp, type Geo, hex, type Kit, merge, mix, noise, type Paint, place, sheet, smooth, tube, type Vec } from '../../../scene/world/kit'
+import { paint } from '../quick'
 import { blanket, SNOW, snowPaint, stuff } from './ground'
 import { ALWAYS, buildHalos, glass, type Halo, LAMPLIGHT, type Light, lit, pane, setOrder, shine } from './lamps'
 import { HOUSES, snowAt } from './layout'
@@ -594,18 +596,20 @@ export function stand(y: Yard, at: Vec, yaw: number, size: number, bend: (p: Ben
   return { solid: settle(merge(y.solid)), snow: settle(merge(y.snow)), rough: settle(merge(y.rough)), smoke: y.smoke.map(point), hook: point(y.hook), panes: y.panes.map((p) => p.g), point }
 }
 
-export function buildHouses(kit: Kit, style: TownLook['houses']): Street {
-  const street: Street = { lights: [], hooks: [] }, all: (Pane & { seen: boolean })[] = [], smoke: Vec[] = []
-  const yards = HOUSES.map((h, i) => {
+export function* buildHouses(kit: Kit, style: TownLook['houses']): Slowly<Street> {
+  const street: Street = { lights: [], hooks: [] }, all: (Pane & { seen: boolean })[] = [], smoke: Vec[] = [], yards: ReturnType<typeof stand>[] = []
+  for (const [i, h] of HOUSES.entries()) {
     const y = new Yard(i, kit.high), turn = STYLES[style](y)
+    yield
     // It stands on the snow in front of its door, and its walls go down into the bank behind.
     const ground = snowAt(h.x + Math.sin(h.yaw) * h.r, h.z + Math.cos(h.yaw) * h.r) + 0.012
     const done = stand(y, [h.x, ground, h.z], h.yaw + turn, h.size, crooked(i))
     for (const p of y.panes) all.push({ ...p, seen: !p.light.dir || (i !== 7 && p.light.dir[0] * 0.31 + p.light.dir[2] * 0.95 > 0.25) })
     smoke.push(...done.smoke)
     street.hooks.push(done.hook)
-    return done
-  })
+    yards.push(done)
+    yield
+  }
 
   // One in each house is on from the start, and one at the back, so the town is never dark from behind. The others follow one by one, now here, now there; those at the back keep pace.
   const rand = rng(1231)
@@ -623,7 +627,13 @@ export function buildHouses(kit: Kit, style: TownLook['houses']): Street {
 
   const near = [...LAMPLIGHT, ...street.lights], coarse = merge(yards.map((y) => y.rough))
   kit.ghost(coarse.clone(), kit.blockers)
-  const solid = merge(yards.flatMap((y) => [shine(y.solid, 0, near), shine(y.snow, 1, near)]))
+  // Those in front come first, so what they hide is never painted.
+  const shone: Geo[] = []
+  for (const y of yards.map((y, i) => ({ y, z: HOUSES[i]!.z })).sort((a, b) => b.z - a.z).map((one) => one.y)) {
+    shone.push(shine(y.solid, 0, near), shine(y.snow, 1, near))
+    yield
+  }
+  const solid = merge(shone)
   kit.mesh(solid, stuff(kit), { coarse: shine(paint(coarse, '#fff'), 0) })
   kit.mesh(merge(all.map((p) => p.g)), glass(kit), { cast: false, receive: false })
   buildHalos(kit, all.map((p) => p.halo))

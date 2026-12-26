@@ -55,6 +55,14 @@ The browser that made a town remembers it, in its own storage and in a cookie fr
 
 `src/newyear/plan.ts` decides the timing and `test/newyear-plan.test.ts` holds it to at most three flashes in any second. With reduced motion there are no rockets, camera moves or flashes: each burst opens softly in place and fades.
 
+## Speed
+
+Nothing in the picture was given up for speed, and nothing should be.
+
+- **Loading.** The first town is built in short slices (`scene/slowly.ts`), so the page answers taps while it grows. Shaders are compiled in the background, and the year's numerals and the first gifts are prepared once the town stands.
+- **Drawing.** `scene/shading.ts` leaves out light that can't be seen: on faces turned away, and from fireworks that are out. It changes Three.js's own shader text, and warns in the console of the dev site if an update of Three.js no longer matches.
+- **Slow devices.** `scene/pace.ts` lowers the number of pixels when a device can't keep up and gives them back when it can. Models, lights and sparks stay as they are.
+
 ## API
 
 Errors are `{ error: sentence, code }`, as for gardens. `Authorization: Bearer <key>` or the owner's cookie proves ownership.

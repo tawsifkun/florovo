@@ -1,5 +1,6 @@
 import { buildSign } from '../../../scene/world/sign'
-import { ball, type Kit, merge, noise, paint, place, type Vec } from '../../../scene/world/kit'
+import { ball, type Kit, merge, noise, place, type Vec } from '../../../scene/world/kit'
+import { paint } from '../quick'
 import { w } from '../../lang'
 import { blanket, snowPaint, stuff } from './ground'
 import { icicles } from './houses'

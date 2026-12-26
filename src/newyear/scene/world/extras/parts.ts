@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { ball, clamp, dist, type Geo, hex, type Kit, merge, mix, noise, paint, type Paint, sheet, smooth, tube, type Vec } from '../../../../scene/world/kit'
+import { ball, clamp, dist, type Geo, hex, type Kit, merge, mix, noise, type Paint, sheet, smooth, tube, type Vec } from '../../../../scene/world/kit'
+import { paint } from '../../quick'
 import { snowPaint, stuff } from '../ground'
 import { ALWAYS, shine } from '../lamps'
 import { snowAt } from '../layout'

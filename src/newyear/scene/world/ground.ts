@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { rng, SOIL_R } from '../../../scene/util'
-import { clamp, dist, type Geo, hex, type Kit, merge, mix, noise, paint, type Paint, sheet, smooth, type Vec } from '../../../scene/world/kit'
+import { clamp, dist, type Geo, hex, type Kit, merge, mix, noise, type Paint, sheet, smooth, type Vec } from '../../../scene/world/kit'
+import { paint } from '../quick'
+import type { Slowly } from '../slowly'
 import { type Light, lit, shine } from './lamps'
 import { type Extra, EXTRA, fromPath, HOUSES, insideSolid, LAMPS, PATH, SIGN, snowAt, TOWER, TREES, VISITOR } from './layout'
 
@@ -137,10 +139,11 @@ function openness(x: number, z: number, sign: boolean) {
   return o
 }
 
-export function buildGround(kit: Kit, extra: Extra, sign: boolean, lights: readonly Light[]) {
+export function* buildGround(kit: Kit, extra: Extra, sign: boolean, lights: readonly Light[]): Slowly {
   const n = kit.high ? 148 : 96, side = n + 1, R = 3.07
   const pos = new Float32Array(side * side * 3), col = new Float32Array(side * side * 3), away = new Float32Array(side * side), idx: number[] = []
   for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {
+    if (!i && j % 32 === 31) yield
     const [ux, uz] = onDisc((i / n) * 2 - 1, 1 - (j / n) * 2), x = ux * R, z = uz * R, r = dist(x, z), o = (j * side + i) * 3
     let y = snowAt(x, z)
     const p = (away[j * side + i] = fromPath(x, z))
@@ -161,10 +164,12 @@ export function buildGround(kit: Kit, extra: Extra, sign: boolean, lights: reado
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
   g.setIndex(new THREE.BufferAttribute(Uint16Array.from(idx), 1))
   g.computeVertexNormals()
+  yield
   const nor = g.attributes.normal!.array, c = new THREE.Color()
   const h = (i: number, j: number) => pos[(clamp(j, 0, n) * side + clamp(i, 0, n)) * 3 + 1]!
   const k = kit.high ? 5 : 3
   for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) {
+    if (!i && j % 64 === 63) yield
     const o = (j * side + i) * 3, x = pos[o]!, z = pos[o + 2]!
     // Hollows gather blue, crests catch the moon.
     const bump = h(i, j) - (h(i - k, j) + h(i + k, j) + h(i, j - k) + h(i, j + k)) / 4
@@ -176,7 +181,12 @@ export function buildGround(kit: Kit, extra: Extra, sign: boolean, lights: reado
     c.toArray(col, o)
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3))
-  const parts = [shine(g, 1, lights), shine(merge(steps(extra, sign)), 1, lights), shine(rimSnow(kit), 1)]
+  yield
+  const parts = [shine(g, 1, lights)]
+  yield
+  parts.push(shine(merge(steps(extra, sign)), 1, lights))
+  yield
+  parts.push(shine(rimSnow(kit), 1))
   kit.mesh(merge(parts), stuff(kit), { cast: false })
 }
 

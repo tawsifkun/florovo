@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { rng, SOIL_R } from '../../../../scene/util'
-import { ball, clamp, dist, type Geo, hex, type Kit, mix, noise, paint, place, sheet, slab, smooth, trim, tube, type Vec } from '../../../../scene/world/kit'
+import { ball, clamp, dist, type Geo, hex, type Kit, mix, noise, place, sheet, slab, smooth, trim, tube, type Vec } from '../../../../scene/world/kit'
+import { paint } from '../../quick'
 import { TRACK, snowAt } from '../layout'
 import { type Alive, clayOf, dab, drifts, glows, type Halo, halos, hoop, join, type Lamp, light, moods, puffs, Rig, snowPaint, turned, warmed, wood } from './parts'
 

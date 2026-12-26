@@ -1,5 +1,6 @@
 import type * as THREE from 'three'
-import { ball, clamp, clay, dist, egg, type Geo, hex, type Kit, melt, mix, noise, paint, place, sheet, smooth, trim, tube, type Vec } from '../../../../scene/world/kit'
+import { ball, clamp, clay, dist, egg, type Geo, hex, type Kit, melt, mix, noise, place, sheet, smooth, trim, tube, type Vec } from '../../../../scene/world/kit'
+import { paint } from '../../quick'
 import { EXTRA, snowAt } from '../layout'
 import { addPeg, FOLK, marvel, type Peg } from './people'
 import { type Alive, bulb, clayOf, dab, drifts, footing, glows, type Halo, halos, hoop, join, type Lamp, light, moods, patch, Rig, seamless, snowPaint, turned, warmed, wash, washes } from './parts'

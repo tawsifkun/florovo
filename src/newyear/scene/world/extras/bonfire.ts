@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { rng } from '../../../../scene/util'
-import { ball, clamp, clay, dist, egg, type Geo, hex, type Kit, melt, mix, noise, paint, place, smooth, trim, tube, type Vec } from '../../../../scene/world/kit'
+import { ball, clamp, clay, dist, egg, type Geo, hex, type Kit, melt, mix, noise, place, smooth, trim, tube, type Vec } from '../../../../scene/world/kit'
+import { paint } from '../../quick'
 import { EXTRA, snowAt } from '../layout'
 import { addPeg, FOLK, marvel, type Peg } from './people'
 import { type Alive, clayOf, dab, drifts, footing, type Halo, halos, heap, join, type Lamp, light, moods, patch, puffs, Rig, glows, snowPaint, sawn, turned, warmed, wash, washes } from './parts'

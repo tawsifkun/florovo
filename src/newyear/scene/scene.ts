@@ -5,11 +5,14 @@ import { wind } from '../../scene/util'
 import { NIGHTS } from '../nights'
 import { playNight } from '../sound'
 import { createFireworks } from './fireworks'
-import { makeCapsule, makeLantern } from './gifts'
+import { makeCapsule, makeLantern, spareGifts } from './gifts'
+import { createPace } from './pace'
 import { createShow, type ShowStage } from './show'
 import { createSky, nightRoom, type SkyView } from './sky'
 import { createPuffs, createSnowfall, type Puffs } from './snowfall'
 import { finish, openAll, STORY } from './story'
+import './shading'
+import { breath, job, type Slowly } from './slowly'
 import type { CapsuleModel, Insets, LanternModel, Light, Quality, ShowControl, Town, TownScene } from './types'
 import { createWaiting, SIZE } from './waiting'
 import { buildTown } from './world'
@@ -74,13 +77,16 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
+  // Asking the chip whether each shader is right makes the page wait for it.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   const nav = navigator as Navigator & { deviceMemory?: number }
   const phone = matchMedia('(pointer: coarse)').matches
   const quality: Quality = phone && ((nav.deviceMemory ?? 8) <= 4 || nav.hardwareConcurrency <= 4) ? 'low' : 'high'
   const high = quality === 'high'
-  let ratio = Math.min(devicePixelRatio, 1.75)
+  const best = Math.min(devicePixelRatio, 1.75), pace = createPace(best, Math.min(best, 1))
+  let ratio = best
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 120)
@@ -128,9 +134,44 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   scene.add(waiting.group)
 
   let town: Town | undefined
+  /** What was asked for while the first town was still being built. It happens once everything stands. Undefined from then on. */
+  let later: (() => void)[] | undefined
+  function stood() {
+    const all = later ?? []
+    later = undefined
+    for (const one of all) one()
+  }
+  /** For whoever can't wait for that. */
+  function settle() {
+    if (!later) return
+    town?.finish()
+    stood()
+  }
+  /** Looks up what every shader wants to be told. The first picture would do it for all of them at once. */
+  function* meet(): Slowly {
+    for (const shader of gone ? [] : renderer.info.programs ?? []) {
+      shader.getUniforms()
+      yield
+    }
+  }
+  /** Never shown. See spareGifts(). */
+  const spare: (LanternModel | CapsuleModel)[] = []
+  /** What will be wanted later, made bit by bit while nobody is waiting for anything. */
+  async function lookAhead() {
+    await fireworks.prepare()
+    const known: Promise<unknown>[] = []
+    await job(spareGifts((one) => {
+      if (gone) return one.dispose()
+      spare.push(one)
+      known.push(renderer.compileAsync(one.group, camera, scene))
+    })).grow(5)
+    await Promise.all(known)
+    await job(meet()).grow()
+  }
   /** False until the graphics chip has everything ready, so the first town never stutters into view. */
   let ready = Promise.resolve()
   let drawable = false
+  let gone = false
   let look: TownLook | undefined
   let room = ''
   let left: number | null = null
@@ -249,6 +290,9 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   let night: Night = LIGHT.clear
   function applyNight(name: TownLook['sky']) {
     night = LIGHT[name]
+    aims.key.set(night.key)
+    aims.above.set(night.above)
+    aims.below.set(night.below)
     moon.position.set(...night.from)
     sky.set(name, performance.now(), !drawable)
     const { room, dispose } = nightRoom(name)
@@ -260,11 +304,12 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     if (!drawable) glideNight(1)
     renderer.shadowMap.needsUpdate = true
   }
+  const aims = { key: new THREE.Color(), above: new THREE.Color(), below: new THREE.Color() }, PARTS = ['power', 'fill', 'env', 'shade', 'snow'] as const
   function glideNight(k: number) {
-    lit.key.lerp(tint.set(night.key), k)
-    lit.above.lerp(tint.set(night.above), k)
-    lit.below.lerp(tint.set(night.below), k)
-    for (const part of ['power', 'fill', 'env', 'shade', 'snow'] as const) lit[part] += (night[part] - lit[part]) * k
+    lit.key.lerp(aims.key, k)
+    lit.above.lerp(aims.above, k)
+    lit.below.lerp(aims.below, k)
+    for (const part of PARTS) lit[part] += (night[part] - lit[part]) * k
   }
   /** Everything that gives light, for the sky as it is now. `light` is what the fireworks throw. */
   function shine(light: typeof fireworks.light, eye: THREE.PerspectiveCamera) {
@@ -432,7 +477,8 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   canvas.addEventListener('wheel', wheel, { passive: false })
 
   // Frame loop
-  let ticket = 0, before = 0, clock = 0, slow = 0, counted = 0
+  let ticket = 0, before = 0, woke = 0, clock = 0
+  const SIDES = ['top', 'right', 'bottom', 'left'] as const
   const seen: SkyView = { w: 1, h: 1, ratio: 1, centre: 0.5, foot: 0.2, open: 0, theta: 0, phi: 0, edge: -2 }
   /** Falling snow looks the same at 30 frames a second, and a phone stays cool. Sparks and anything the visitor moves get all of them. */
   const moving = (now: number) =>
@@ -441,31 +487,34 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   /** Where the words beside the town end, from -1 to 1 across the screen, or far off when there are none. */
   let edge = -2
   function drawSky(w: number, h: number, pixels: number, f: Frame, o: typeof orbit, now: number) {
-    Object.assign(seen, { w, h, ratio: pixels, centre: f.x / w, foot: 1 - (f.y + (FOOT * f.unit) / o.zoom) / h, open: staged, theta: o.theta, phi: o.phi, edge })
+    seen.w = w
+    seen.h = h
+    seen.ratio = pixels
+    seen.centre = f.x / w
+    seen.foot = 1 - (f.y + (FOOT * f.unit) / o.zoom) / h
+    seen.open = staged
+    seen.theta = o.theta
+    seen.phi = o.phi
+    seen.edge = edge
     sky.step(calm ? 40 : 40 + clock, now, seen, hush)
   }
   function step(now: number) {
     ticket = requestAnimationFrame(step)
-    const falling = waiting.step(now), busy = falling || moving(now)
+    if (!drawable && woke) pace.idle(now - woke)
+    woke = now
+    const falling = waiting.step(now), busy = falling || moving(now), want = phone && !busy ? 1000 / 30 : 1000 / 60
     // Allow a little early arrival, or a 60 Hz screen would miss every other turn. Nothing needs more than 60.
-    if (before && now - before < (phone && !busy ? 1000 / 30 : 1000 / 60) - 4) return
+    if (before && now - before < want - 4) return
     const gap = before ? now - before : 16
     before = now
     const dt = Math.min(gap, 60) / 1000
     clock += dt
     wind.uTime.value = calm ? 0 : clock
 
-    // If the device struggles, draw fewer pixels rather than dropping frames.
-    if (gap < 200 && drawable) {
-      counted++
-      if (gap > (phone && !busy ? 44 : 26)) slow++
-      if (counted === 80) {
-        if (slow > 40 && ratio > 1) {
-          ratio = Math.max(1, ratio * 0.78)
-          resize()
-        }
-        slow = counted = 0
-      }
+    // If the device struggles, draw fewer pixels rather than dropping frames. Never more of them in the middle of a show.
+    if (drawable && pace.drew(gap, want, now, !performing)) {
+      ratio = pace.ratio
+      resize()
     }
 
     // Left alone, the town turns to and fro. In the show it goes on doing so, very slowly, after a finger has let go.
@@ -477,7 +526,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     orbit.phi += (aim.phi - orbit.phi) * ease
     orbit.zoom += (aim.zoom - orbit.zoom) * ease
     const glide = placed && !calm ? 1 - Math.exp(-dt * 7) : 1
-    for (const k of ['top', 'right', 'bottom', 'left'] as const) view[k] += (insets[k] - view[k]) * glide
+    for (const k of SIDES) view[k] += (insets[k] - view[k]) * glide
     above += ((performing ? 0 : clearing()) - above) * (calm ? 1 : 1 - Math.exp(-dt * 3.4))
     if (staging) {
       const k = staging.ms > 0 ? clamp((now - staging.start) / staging.ms, 0, 1) : 1
@@ -517,7 +566,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       for (const one of aloft) one.age += dt
       aloft = aloft.filter((one) => one.age < one.lasts)
     }
-    if (!calm) town?.tick(clock)
+    if (!calm && !later) town?.tick(clock)
     const unit = (height * ratio) / (2 * tan)
     puffs.step(dt, unit)
     spill?.step(dt, unit)
@@ -533,7 +582,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   }
   const visible = () => {
     cancelAnimationFrame(ticket)
-    before = 0
+    before = woke = 0
     if (!document.hidden) ticket = requestAnimationFrame(step)
   }
   document.addEventListener('visibilitychange', visible)
@@ -557,14 +606,24 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       if (look?.sky !== next.sky) applyNight(next.sky)
       look = { ...next }
       const signed = (nextName?.trim() ?? '') !== ''
-      if (town) town.update(next, nextName)
-      else {
-        town = buildTown(next, quality, nextName)
+      if (town) {
+        settle()
+        town.update(next, nextName)
+      } else {
+        // The chip gets to know every part as soon as it stands, while the rest is still being built.
+        town = buildTown(next, quality, nextName, (part) => void renderer.compile(part, camera, scene))
         town.setClock(left ?? FIVE_TO)
         scene.add(town.group)
-        const compiled = renderer.compileAsync(scene, camera).then(() => {}, () => {})
-        ready = Promise.race([compiled, new Promise<void>((done) => setTimeout(done, 3000))]).then(() => {
+        later = []
+        const first = town
+        ready = breath().then(() => first.grow()).then(() => {
+          if (gone) return
+          stood()
+          const compiled = renderer.compileAsync(scene, camera).then(() => {}, () => {})
+          return Promise.race([compiled, new Promise<void>((done) => setTimeout(done, 3000))])
+        }).then(() => job(meet()).grow()).then(() => {
           drawable = true
+          setTimeout(() => void lookAhead(), 900)
           nextAmbient = performance.now() + 1200
           fuse = Math.max(fuse, performance.now() + 500)
         })
@@ -585,6 +644,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       placed = true
     },
     setWaiting(counts: Counts, arrive = false) {
+      if (later) return void later.push(() => this.setWaiting(counts, arrive))
       waiting.set(counts, arrive)
       // With `arrive` more windows light up as each gift lands.
       town?.setLit(alight())
@@ -607,15 +667,17 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       } else if (was === 'firework') fireworks.clear()
       const again = inHand && gift?.kind === inHand.kind
       const since = again ? inHand!.since : now
+      // The new one first: what both have in common is then still there.
+      const model = !gift || gift.kind === 'firework' ? undefined : gift.kind === 'lantern' ? makeLantern(gift.style) : makeCapsule(gift.style)
       putAway()
-      if (!gift || gift.kind === 'firework') return
-      const model = gift.kind === 'lantern' ? makeLantern(gift.style) : makeCapsule(gift.style)
+      if (!model || !gift || gift.kind === 'firework') return
       if ('setGlow' in model) model.setGlow(1)
       model.group.traverse((o) => (o.castShadow = o.receiveShadow = false))
       front.add(model.group)
       inHand = { kind: gift.kind, key: keyOf(gift), flat: gift.kind === 'lantern' && gift.style.form === 'star', model, since }
     },
     async plant(gift) {
+      settle()
       if (!town) return
       const kind: GiftKind = gift.kind
       if (chosen?.kind === 'firework') fireworks.clear()
@@ -716,6 +778,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       return ray.intersectObjects(town.blockers, true).length ? null : best
     },
     startShow(options) {
+      settle()
       control?.stop()
       show?.dispose()
       putAway()
@@ -729,6 +792,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       aim.phi = TILTED
       aim.zoom = 1
       touched = false
+      void fireworks.prepare()
       show = createShow(stage)
       performing = true
       control = show.start(options)
@@ -749,6 +813,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       renderer.shadowMap.needsUpdate = true
     },
     async openCapsule(style) {
+      settle()
       if (!town) return
       const model = makeCapsule(style), g = model.group
       const from = waiting.leave('capsule', dug++, new THREE.Vector3())
@@ -818,6 +883,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     },
     async storyImage(heading, link, styles = []) {
       await document.fonts.ready
+      settle()
       const { w: W, h: H } = STORY, name = look?.sky ?? 'clear'
       const out = document.createElement('canvas')
       out.width = W
@@ -858,6 +924,8 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       return finish(out, heading, link, NIGHTS[name])
     },
     dispose() {
+      gone = true
+      later = undefined
       cancelAnimationFrame(ticket)
       document.removeEventListener('visibilitychange', visible)
       watch.disconnect()
@@ -869,6 +937,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       control?.stop()
       show?.dispose()
       putAway()
+      for (const one of spare) one.dispose()
       town?.dispose()
       waiting.dispose()
       fireworks.dispose()

@@ -65,7 +65,6 @@ export function createFireworks(quality: Quality, calm: boolean): Fireworks {
     const { from, out, side, main, second } = maker.spark
     Object.assign(maker.spark, plain, { from, out, side, main, second })
   }
-  year.prepare(YEAR_TEXT)
   const spot = new THREE.Vector3(), way = new THREE.Vector3(), across = new THREE.Vector3()
 
   const light: Fireworks['light'] = { colour: new THREE.Color('#ffd9a0'), power: 0, from: new THREE.Vector3(0, 6, 0) }
@@ -185,6 +184,11 @@ export function createFireworks(quality: Quality, calm: boolean): Fireworks {
   return {
     group,
     light,
+    async prepare() {
+      await year.prepare(YEAR_TEXT)
+      // The chip gets to see them too.
+      warm = 3
+    },
     launch({ style, from, to, rise, size, onOpen }) {
       const seconds = Math.max(0.05, rise / 1000)
       if (!calm) rocket(from, to, seconds, size, paint[style.main])

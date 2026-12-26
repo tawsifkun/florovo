@@ -89,6 +89,10 @@ export type ShowControl = {
 /** world.ts: buildTown(look, quality, name). Everything that stands in or on the bowl. */
 export type Town = {
   group: THREE.Group
+  /** Builds the first town bit by bit, with a turn for the page in between. Resolves when all of it stands. */
+  grow(): Promise<void>
+  /** Builds whatever of it is still missing right now. */
+  finish(): void
   /** Change to another look or name, rebuilding only the parts that differ. */
   update(look: TownLook, name?: string): void
   /** Every frame, elapsed seconds. */
@@ -109,6 +113,8 @@ export type Town = {
 /** fireworks.ts. All sparks of all bursts live in shared buffers and move on the graphics chip. */
 export type Fireworks = {
   group: THREE.Group
+  /** Works out the year's numerals between the frames. Call it once there is a picture and well before midnight; write() does it at once if need be. */
+  prepare(): Promise<void>
   /** A rocket climbs from `from` to `to` in `rise` ms, trailing sparks, and opens there. `size` 1 is about 1.6 world units in radius. `onOpen` runs as it opens. */
   launch(o: { style: FireworkStyle; from: THREE.Vector3; to: THREE.Vector3; rise: number; size: number; onOpen?: () => void }): void
   /** Opens at once, without a rocket. `quiet` keeps it from lighting the town. */

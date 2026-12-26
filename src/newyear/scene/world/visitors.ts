@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { TownLook } from '../../../../shared/newyear'
-import { ball, clamp, clay, dist, egg, type Field, type Geo, hex, type Kit, melt, merge, mix, noise, paint, type Paint, place, sheet, smooth, tube, type Vec } from '../../../scene/world/kit'
+import { ball, clamp, clay, dist, egg, type Field, type Geo, hex, type Kit, melt, merge, mix, noise, type Paint, place, sheet, smooth, tube, type Vec } from '../../../scene/world/kit'
+import { paint } from '../quick'
 import { cat as gardenCat, type Density, now, type Part, rabbit as gardenRabbit } from '../../../scene/world/visitor'
 import { softLight } from '../gifts'
 import { CREST, SHADE, SNOW, snowPaint, stuff } from './ground'
@@ -394,7 +395,8 @@ function trodden(kit: Kit, look: Who, yaw: number, size: number) {
   const uv = new Float32Array((cells + 1) ** 2 * 2)
   for (let j = 0, k = 0; j <= cells; j++) for (let i = 0; i <= cells; i++) { uv[k++] = i / cells; uv[k++] = 1 - j / cells }
   cloth.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
-  const decal = kit.mesh(cloth, kit.keep(new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide })), { cast: false })
+  // The sheet lies upside down, so this is the side one sees. For both sides Three.js would draw it twice and look for its shader anew every frame.
+  const decal = kit.mesh(cloth, kit.keep(new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.BackSide })), { cast: false })
   decal.renderOrder = 1
 }
 

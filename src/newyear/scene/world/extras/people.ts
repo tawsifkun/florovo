@@ -1,5 +1,6 @@
 import type * as THREE from 'three'
-import { ball, clamp, type Geo, hex, type Kit, mix, noise, paint, place, sheet, smooth, trim, tube, type Vec } from '../../../../scene/world/kit'
+import { ball, clamp, type Geo, hex, type Kit, mix, noise, place, sheet, smooth, trim, tube, type Vec } from '../../../../scene/world/kit'
+import { paint } from '../../quick'
 import { dab, hoop, join, type Lamp, type Rig, seamless, turned, warmed } from './parts'
 
 /** A peg doll about 0.2 tall, wrapped up for the cold. */

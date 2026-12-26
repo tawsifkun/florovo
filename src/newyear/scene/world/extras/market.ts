@@ -1,6 +1,7 @@
 import type * as THREE from 'three'
 import { rng } from '../../../../scene/util'
-import { ball, clamp, dist, type Geo, hex, type Kit, mix, noise, paint, place, sheet, slab, smooth, trim, tube, type Vec } from '../../../../scene/world/kit'
+import { ball, clamp, dist, type Geo, hex, type Kit, mix, noise, place, sheet, slab, smooth, trim, tube, type Vec } from '../../../../scene/world/kit'
+import { paint } from '../../quick'
 import { blanket } from '../ground'
 import { EXTRA, snowAt } from '../layout'
 import { addPeg, FOLK, marvel } from './people'

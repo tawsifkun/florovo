@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { ball, clamp, dist, type Geo, hex, type Kit, merge, mix, paint, place, tube, type Vec } from '../../../scene/world/kit'
+import { ball, clamp, dist, type Geo, hex, type Kit, merge, mix, place, tube, type Vec } from '../../../scene/world/kit'
+import { paint } from '../quick'
 import { blanket, stuff } from './ground'
 import { LAMPS, snowAt } from './layout'
 
@@ -29,11 +30,31 @@ export function shine(g: Geo, snow: number, lights: readonly Light[] = []): Geo 
     return dist(x, y, z) < radius + (dir ? 0.9 : 1.15) && (!dir || x * dir[0] + y * dir[1] + z * dir[2] > -radius)
   }), S = 9
   const f = Float64Array.from(near.flatMap((l) => [...l.at, ...(l.dir ?? [0, 0, 0]), l.dir ? 0.81 : 1.32, l.power, l.order])), end = near.length * S
+  // Corners that follow one another are close together, so each handful first asks which lights can reach it at all.
+  const HANDFUL = 48, close = new Int32Array(near.length)
+  let some = 0
   for (let i = 0; i < count; i++) {
+    if (i % HANDFUL === 0) {
+      let ax = Infinity, ay = Infinity, az = Infinity, bx = -Infinity, by = -Infinity, bz = -Infinity
+      for (let q = i * 3, last = Math.min(count, i + HANDFUL) * 3; q < last; q += 3) {
+        const x = p[q]!, y = p[q + 1]!, z = p[q + 2]!
+        if (x < ax) ax = x
+        if (x > bx) bx = x
+        if (y < ay) ay = y
+        if (y > by) by = y
+        if (z < az) az = z
+        if (z > bz) bz = z
+      }
+      some = 0
+      for (let k = 0; k < end; k += S) {
+        const x = f[k]!, y = f[k + 1]!, z = f[k + 2]!, dx = x < ax ? ax - x : x > bx ? x - bx : 0, dy = y < ay ? ay - y : y > by ? y - by : 0, dz = z < az ? az - z : z > bz ? z - bz : 0
+        if (dx * dx + dy * dy + dz * dz < f[k + 6]! * 1.001) close[some++] = k
+      }
+    }
     const x = p[i * 3]!, y = p[i * 3 + 1]!, z = p[i * 3 + 2]!, nx = n[i * 3]!, ny = n[i * 3 + 1]!, nz = n[i * 3 + 2]!
     let always = 0, a = 0, ao = 0, b = 0, bo = 0
-    for (let k = 0; k < end; k += S) {
-      const dx = f[k]! - x, dy = f[k + 1]! - y, dz = f[k + 2]! - z, d2 = dx * dx + dy * dy + dz * dz, far = f[k + 6]!
+    for (let q = 0; q < some; q++) {
+      const k = close[q]!, dx = f[k]! - x, dy = f[k + 1]! - y, dz = f[k + 2]! - z, d2 = dx * dx + dy * dy + dz * dz, far = f[k + 6]!
       if (d2 >= far) continue
       const one = 1 / (Math.sqrt(d2) + 1e-6), lx = f[k + 3]!, lz = f[k + 5]!
       let out = 1

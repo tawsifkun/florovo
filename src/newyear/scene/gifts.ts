@@ -1,7 +1,9 @@
 import * as THREE from 'three'
-import { type CapsuleStyle, type LanternStyle, PAPERS } from '../../../shared/newyear'
+import { CAPSULE_CASES, type CapsuleStyle, type LanternStyle, PAPERS } from '../../../shared/newyear'
 import { rng, wind } from '../../scene/util'
-import { ball, clamp, dist, type Geo, hex, merge, mix, noise, paint, type Paint, place, sheet, smooth, trim, tube, type Vec } from '../../scene/world/kit'
+import { ball, clamp, dist, type Geo, hex, merge, mix, noise, type Paint, place, sheet, smooth, trim, tube, type Vec } from '../../scene/world/kit'
+import { paint } from './quick'
+import type { Slowly } from './slowly'
 import type { CapsuleModel, LanternModel, MakeCapsule, MakeLantern } from './types'
 
 const TAU = Math.PI * 2
@@ -974,4 +976,18 @@ export const makeCapsule: MakeCapsule = (style: CapsuleStyle): CapsuleModel => {
   }
   setOpen(0)
   return { group, setOpen, dispose() { group.removeFromParent(); hands.empty() } }
+}
+
+/**
+ * A lantern and a capsule of every case, made while nothing else is going on and never shown. As long as they are kept, their
+ * shaders and shapes are ready, so the first gift that is chosen, lit or opened doesn't hold up the picture.
+ */
+export function* spareGifts(keep: (one: LanternModel | CapsuleModel) => void): Slowly {
+  keep(makeLantern({ form: 'sky', pattern: 'plain', paper: 'cream' }))
+  // It doesn't count, or the flames of all the others would flicker in another time.
+  made--
+  for (const kind of CAPSULE_CASES) {
+    yield
+    keep(makeCapsule({ case: kind }))
+  }
 }
