@@ -72,6 +72,9 @@ const pt: TownWords = {
   remindCapsules: (name) => `Desenterrar as previsões na cidadezinha de ${name}`,
   remindCapsulesBody: 'Elas foram enterradas no Ano-Novo e já podem ser abertas hoje.',
 
+  skyTitle: 'Fogos',
+  skyAccent: 'à meia-noite',
+  skyIntro: 'Compartilhe sua cidadezinha. Cada fogo de artifício revela o desejo de um amigo.',
   phoneHero: 'Fogos à meia-noite',
   phoneInvite: 'Envie um desejo para a meia-noite.',
   phoneWaiting: (counts: Counts) => gifts(counts) || 'Compartilhe sua cidade para receber desejos.',

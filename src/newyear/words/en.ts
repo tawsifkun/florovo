@@ -100,6 +100,9 @@ const en = {
 
   // Front page
   /** The name of the site stands in front of it, in the browser's tab. */
+  skyTitle: 'Fireworks',
+  skyAccent: 'at midnight',
+  skyIntro: 'Share your town. Each firework reveals a wish from a friend.',
   phoneHero: 'Fireworks at midnight',
   phoneInvite: 'Send a wish for midnight.',
   phoneWaiting: (counts: Counts) => gifts(counts) || 'Share your town to get wishes.',

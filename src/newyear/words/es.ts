@@ -72,6 +72,9 @@ const es: TownWords = {
   remindCapsules: (name) => `Desenterrar las predicciones en el pueblito de ${name}`,
   remindCapsulesBody: 'Se enterraron en Año Nuevo y hoy ya se pueden abrir.',
 
+  skyTitle: 'Fuegos artificiales',
+  skyAccent: 'a medianoche',
+  skyIntro: 'Comparte tu pueblito. Cada fuego artificial revela el deseo de un amigo.',
   phoneHero: 'Fuegos artificiales a medianoche',
   phoneInvite: 'Envía un deseo para medianoche.',
   phoneWaiting: (counts: Counts) => gifts(counts) || 'Comparte tu pueblito para recibir deseos.',

@@ -56,8 +56,12 @@ export function Home({ step }: { step: string }) {
   return (
     <div class="step town-front home-front" key="home">
       {!short && <Title big>
-        {over ? <><span>{w.heroAfter[0]}</span> <span>{w.heroAfter[1]}</span></> : w.phoneHero}
+        {over ? <><span>{w.heroAfter[0]}</span> <span>{w.heroAfter[1]}</span></> : <>
+          <span class="sky-compact">{w.phoneHero}</span>
+          <span class="sky-title">{w.skyTitle} <em>{w.skyAccent}</em></span>
+        </>}
       </Title>}
+      {!over && !short && <p class="sky-intro">{w.skyIntro}</p>}
       <p role="status" class={deleted ? 'strong' : 'hidden'}>
         {deleted ? w.deleted : ''}
       </p>
