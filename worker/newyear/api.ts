@@ -1,3 +1,4 @@
+import { recordAction } from '../audience.ts'
 import { TOWN_LIMITS } from '../../shared/newyear.ts'
 import { buryUntil, momentsIn, parseGift, parseTownLook, roomFor } from '../../shared/newyear-rules.ts'
 import { mayVisit, ownerCodes } from '../codes.ts'
@@ -66,6 +67,7 @@ async function createTown(request: Request, env: Env): Promise<Response> {
     )
       .bind(gardenId(name), name, JSON.stringify(look), langOf(request), moments.opensAt, moments.capsuleAt, keyHash, now)
       .first<{ id: string; name: string }>()
+    if (town) await recordAction(env.DB, request, 'town')
     if (town) return remember(setCookies(json({ id: town.id, key }, 201), town.id, key, moments.capsuleAt, TOWN), request, town, true, TOWN)
   }
   throw new Error('No free town id')
@@ -131,6 +133,7 @@ async function sendGift(request: Request, env: Env, id: string): Promise<Respons
   }
   const { counts, left } = await countGifts(env, town, mark, now)
   const response = json({ ok: true, counts, left }, 201)
+  await recordAction(env.DB, request, gift.kind)
   // It outlasts midnight, so the show can point out this friend's own fireworks.
   return isOwner ? response : visitorCookie(response, TOWN.friend, friend, id, lifetime(town.capsule_at, TOWN), TOWN)
 }
@@ -191,7 +194,20 @@ async function deleteTown(request: Request, env: Env, id: string): Promise<Respo
   return remember(setCookies(json({ ok: true }), id, '', town.capsule_at, TOWN), request, town, false, TOWN)
 }
 
+async function login(request: Request, env: Env): Promise<Response> {
+  if (!(await take(request, env, Date.now(), [{ name: 'town-login', limit: 12, window: 600000 }]))) {
+    throw new Problem(429, 'manyGardens', 'slow_down')
+  }
+  const { key } = await readBody(request)
+  if (typeof key !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(key)) throw problems.notOwner()
+  const town = await env.DB.prepare('SELECT id, name, capsule_at FROM towns WHERE key_hash = ?')
+    .bind(await sha256(key)).first<Pick<TownRow, 'id' | 'name' | 'capsule_at'>>()
+  if (!town) throw problems.notOwner()
+  return remember(setCookies(json({ id: town.id, name: town.name }), town.id, key, town.capsule_at, TOWN), request, town, true, TOWN)
+}
+
 const ROUTES: Route[] = [
+  { path: /^\/api\/towns\/owner\/login$/, methods: { POST: login } },
   { path: /^\/api\/towns$/, methods: { POST: createTown } },
   { path: /^\/api\/visit-town$/, methods: { POST: (request, env) => enter(request, env, TOWN) } },
   {

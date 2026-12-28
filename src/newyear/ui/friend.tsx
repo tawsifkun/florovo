@@ -4,10 +4,9 @@ import { Primary, Quiet, Title } from '../../ui/bits'
 import { BackIcon, PlusIcon } from '../../ui/icons'
 import { go } from '../../ui/router'
 import { w } from '../lang'
-import { townLink } from '../links'
-import { useStage } from '../stage'
+import { usePhone, useStage } from '../stage'
 import { unlock } from '../sound'
-import { OwnTown, useReminder } from './bits'
+import { OwnTown } from './bits'
 import { type Clock, Countdown, dayOf, myMidnight, timeOf } from './clock'
 import { SendGift } from './gift'
 import { AgainIcon, CapsuleIcon, FireworkIcon, LanternIcon, PlayIcon } from './icons'
@@ -32,12 +31,12 @@ const kindOf = (step: string) => step.split('-')[0] as GiftKind
 const KINDS: readonly string[] = ['firework', 'lantern', 'capsule']
 
 export function Friend(props: FriendProps) {
+  const phone = usePhone()
   const { view, step, clock, soon, refresh, update } = props
   const { id, name, counts, left } = view
   const kind = KINDS.includes(kindOf(step)) ? kindOf(step) : null
   const can = kind && (kind === 'capsule' ? left.capsules : left.sky) > 0
   const sent = step.endsWith('-sent')
-  const { remind, status } = useRemind(view)
   useStanding(name, sealed, 'sealed', !view.open)
 
   if (sent && kind) return <Sent {...props} kind={kind} />
@@ -53,13 +52,13 @@ export function Friend(props: FriendProps) {
   )
   if (left.sky > 0) {
     return (
-      <div class="step" key="start">
+      <div class="step town-front" key="start">
         <Title>{w.townOf(name)}</Title>
         <div>
           <p role="status" class="strong">
-            {w.soFar(counts)}
+            {phone ? w.phoneInvite : w.soFar(counts)}
           </p>
-          <p>{w.invite(name)}</p>
+          {!phone && <p>{w.invite(name)}</p>}
         </div>
         <Countdown until={view.opensAt} clock={clock} />
         <TheirTime view={view} />
@@ -70,9 +69,8 @@ export function Friend(props: FriendProps) {
           <Quiet icon={<LanternIcon />} onClick={() => go(path, 'lantern')}>
             {w.sendLantern}
           </Quiet>
-          {capsule || remind}
+          {capsule}
         </div>
-        {status}
         <OwnTown />
       </div>
     )
@@ -83,9 +81,7 @@ export function Friend(props: FriendProps) {
     <Shut view={view} clock={clock} why={view.closed ? w.hasStopped(name) : full ? w.noRoom : w.allYours}>
       <div class="tiles">
         {capsule}
-        {remind}
       </div>
-      {status}
     </Shut>
   )
 }
@@ -97,18 +93,6 @@ function TheirTime({ view }: { view: TownView }) {
 }
 
 /** The button for a calendar entry, and what is said once it's been pressed. */
-function useRemind(view: TownView) {
-  const { button, status } = useReminder({
-    at: view.opensAt,
-    title: w.remindFriend(view.name),
-    body: w.remindFriendBody(view.name),
-    link: townLink(view.id),
-    name: 'midnight',
-  })
-  return { remind: <Quiet {...button}>{w.remindMidnight}</Quiet>, status }
-}
-
-/** Nothing more can go up from here, but there is still something to do. */
 function Shut({ view, clock, why, children }: { view: TownView; clock: Clock; why: string; children: ComponentChildren }) {
   return (
     <div class="step" key="shut">
@@ -124,7 +108,6 @@ function Shut({ view, clock, why, children }: { view: TownView; clock: Clock; wh
 
 function Sent({ view, kind }: FriendProps & { kind: GiftKind }) {
   const { scene } = useStage()
-  const { remind, status } = useRemind(view)
   const { id, name, left, open } = view
   const path = `/newyear/t/${id}`
   const more = kind === 'capsule' ? left.capsules : left.sky
@@ -151,12 +134,10 @@ function Sent({ view, kind }: FriendProps & { kind: GiftKind }) {
                 {kind === 'capsule' ? w.buryAnother(more) : w.sendAnother(more)}
               </Quiet>
             )}
-            {remind}
             <Quiet icon={<BackIcon />} onClick={() => go(path, '', true)}>
               {w.backToTown}
             </Quiet>
           </div>
-          {status}
         </>
       )}
     </div>

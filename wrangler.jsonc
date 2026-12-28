@@ -4,7 +4,15 @@
   "compatibility_date": "2026-12-01",
   // The site's own domain, such as "florovo.me". Then the garden is at easter.florovo.me and the town at newyear.florovo.me.
   // While it's empty, both share one address, / and /newyear. docs/DOMAINS.md says what else to do on the day.
-  "vars": { "ROOT_DOMAIN": "" },
+  "vars": { "ROOT_DOMAIN": "florovo.app" },
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "easter.florovo.app", "custom_domain": true },
+    { "pattern": "florovo.app/*", "zone_name": "florovo.app" },
+    { "pattern": "newyear.florovo.app/*", "zone_name": "florovo.app" },
+    { "pattern": "easter.florovo.app/*", "zone_name": "florovo.app" },
+    { "pattern": "www.florovo.app/*", "zone_name": "florovo.app" }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

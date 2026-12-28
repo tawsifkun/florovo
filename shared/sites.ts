@@ -66,6 +66,13 @@ export function movedTo(sites: Sites, url: URL, now: number): string | undefined
     path = `/newyear${pathname === '/' ? '' : pathname}`
   }
   // Put together as text, because new URL('//somewhere.else', site) would lead away from the site.
+  // Keep the town on one origin so owner cookies survive the spring homepage switch.
+  if (edition === 'newyear' && sites.newyear === 'https://newyear.florovo.app') {
+    const home = path === '/newyear' || path === '/newyear/'
+    const shortHome = home && seasonOf(now) === 'newyear'
+    const target = 'https://florovo.app' + (shortHome ? '/' : path) + search
+    return target === url.origin + pathname + search ? undefined : target
+  }
   const address = sites[edition] + path + search
   return address === url.origin + pathname + search ? undefined : address
 }

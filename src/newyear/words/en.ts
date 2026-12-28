@@ -43,10 +43,10 @@ const help: [question: string, answer: string][] = [
   ['What is a time capsule?', `A prediction, buried in the snow until ${CAPSULES_OPEN}. Nobody can read it before that day. You can bury ${TOWN_LIMITS.ownCapsules} in your own town. Burying stops ${TOWN_LIMITS.buryDays} days after midnight.`],
   ['Can I change my town later?', 'Yes, as often as you like, with “Edit town” on its page. What your friends sent stays safe.'],
   ['Will it flash?', 'Never more than three times in a second. If your phone or computer is set to reduce motion, each firework opens softly in place and nothing else moves.'],
-  ['What are the codes for?', 'They’re another way to invite people, besides the link. Anyone who has both your town code and your access code can visit. They can never read your wishes with them. In Options you can choose to let in only people with the codes.'],
-  ['What if I lose my private link?', 'The browser you made your town in remembers you. The private link is for getting in from another phone, or after that browser’s data has been cleared. We can’t send you a new one, so keep it somewhere safe. You’ll find it under “Codes”.'],
+  ['How do I log in?', 'Open My access code on your original device. Choose Log in to my town on the other device and paste it. Never share this code.'],
+  ['How do I invite friends?', 'Share your story to copy the public link. For locked towns, find visitor codes in Options. These only let friends visit.'],
   ['How do I put it on Instagram?', 'On your town’s page, tap “Share to my story”. You get a picture to post and your link to paste into a Link sticker. Nothing is posted for you.'],
-  ['Do I need an account?', 'No. There’s nothing to sign up for, and no ads or tracking.'],
+  ['Do I need an account?', 'No sign-up or ads. We count actions by approximate country. These daily totals contain no names or IP addresses.'],
   ['How long does a town last?', `Each town and everything in it is deleted ${TOWN_LIMITS.keepDays} days after midnight. If a prediction is buried there, it stays until ${TOWN_LIMITS.keepDays} days after ${CAPSULES_OPEN}. You can delete yours sooner.`],
   ['What if someone writes something unkind?', 'Choose “Remove this wish” under it and it’s deleted for good. You can also stop new ones whenever you like.'],
 ]
@@ -100,6 +100,11 @@ const en = {
 
   // Front page
   /** The name of the site stands in front of it, in the browser's tab. */
+  phoneHero: 'Fireworks at midnight',
+  phoneInvite: 'Send a wish for midnight.',
+  phoneWaiting: (counts: Counts) => gifts(counts) || 'Share your town to get wishes.',
+  phoneCodes: 'Both codes let friends visit at',
+  phonePrivate: 'Keep your owner link private.',
   headline: 'fireworks from your friends at midnight',
   hero: ['Your friends send fireworks.', 'Midnight sets them off.'] as [string, string],
   pitch: 'Make a tiny snowy town and share the link. Each firework opens at midnight on New Year’s Eve, with a friend’s wish inside.',

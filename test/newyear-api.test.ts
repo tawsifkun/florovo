@@ -800,3 +800,21 @@ describe('the early midnight for this computer', () => {
     assert.ok(script.includes(`'--local'`) && !/remote/i.test(script))
   })
 })
+
+test('private login restores only the matching town and throttles guesses', async () => {
+  const { id, path, key } = await build()
+  const login = (key: string, ip = newIp()) => call('POST', '/api/towns/owner/login', { body: { key }, ip })
+  const codes = (await call('GET', path + '/codes', { key })).data
+  assert.equal((await login(codes.access)).status, 403)
+  assert.equal((await login(id)).status, 403)
+  assert.ok(!(await call('GET', path)).raw.includes(key))
+  assert.equal((await call('PATCH', path, { body: { closed: true } })).status, 403)
+  const result = await login(key)
+  assert.deepEqual(result.data, { id, name: 'Maya' })
+  const cookie = cookieFrom(result, 'town_' + id)
+  assert.ok(cookie)
+  assert.equal((await call('PATCH', path, { cookie, body: { closed: true } })).status, 200)
+  const ip = newIp()
+  for (let i = 0; i < 12; i++) assert.equal((await login('x'.repeat(43), ip)).status, 403)
+  assert.equal((await login(key, ip)).status, 429)
+})

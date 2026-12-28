@@ -24,6 +24,16 @@ const from = (address: string, now = WINTER, setting: unknown = 'florovo.me') =>
 }
 
 describe('the rules', () => {
+  test('Florovo keeps winter on the bare domain and preserves owner links in spring', () => {
+    const root = 'https://florovo.app'
+    assert.equal(from(root + '/', WINTER, 'florovo.app'), 'stays')
+    assert.equal(from(root + '/', SPRING, 'florovo.app'), 'https://easter.florovo.app/')
+    assert.equal(from('https://newyear.florovo.app/', WINTER, 'florovo.app'), root + '/')
+    for (const now of [WINTER, SPRING]) {
+      assert.equal(from(root + '/newyear/t/test', now, 'florovo.app'), 'stays')
+      assert.equal(from(root + '/t/test', now, 'florovo.app'), root + '/newyear/t/test')
+    }
+  })
   test('the setting is read however it was pasted, and anything else counts as none', () => {
     for (const good of ['florovo.me', ' Florovo.ME ', 'https://florovo.me/', 'http://www.florovo.me', 'www.florovo.me', 'florovo.me.', 'florovo.me:443', 'https://florovo.me/newyear?a#b']) {
       assert.equal(rootOf(good), 'florovo.me', good)

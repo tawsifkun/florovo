@@ -7,6 +7,17 @@ import type { TownScene } from './scene/types'
 import { loadNightSounds, playNight } from './sound'
 
 /** `trouble` is set when the town can't be drawn. Everything but the picture keeps working without it. */
+const small = matchMedia('(max-width: 600px), (max-width: 899px) and (max-height: 500px) and (pointer: coarse)')
+export function usePhone() {
+  const [phone, setPhone] = useState(small.matches)
+  useLayoutEffect(() => {
+    const update = () => setPhone(small.matches)
+    small.addEventListener('change', update)
+    return () => small.removeEventListener('change', update)
+  }, [])
+  return phone
+}
+
 type Stage = { scene: TownScene | null; trouble: '' | 'unsupported' | 'offline' }
 
 export const StageContext = createContext<Stage>({ scene: null, trouble: '' })
@@ -83,6 +94,9 @@ export function useInsets(
       const insets = beside.matches
         ? { top: 0, right: 0, bottom: 0, left: Math.round(inner.getBoundingClientRect().right) }
         : { top: Math.round(head.getBoundingClientRect().bottom), right: 0, bottom: Math.round(innerHeight - box.top), left: 0 }
+      if (small.matches && !beside.matches && inner.querySelector('.town-front')) {
+        insets.bottom -= Math.min(46, innerWidth * 0.12)
+      }
       scene?.setInsets(insets)
       // Only an area that really scrolls takes touches away from the town behind it.
       outer.toggleAttribute('data-scrolls', outer.scrollHeight > outer.clientHeight + 1)

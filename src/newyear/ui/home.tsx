@@ -1,4 +1,5 @@
-import { useEffect } from 'preact/hooks'
+import { Login, access } from './codes'
+import { useEffect, useState } from 'preact/hooks'
 import { SITE } from '../../../shared/garden'
 import { type Counts, DEFAULT_TOWN } from '../../../shared/newyear'
 import { lang } from '../../lang'
@@ -7,14 +8,19 @@ import { EggMark, KeyIcon, PlusIcon } from '../../ui/icons'
 import { Link } from '../../ui/router'
 import { SupportButton } from '../../ui/support'
 import { w } from '../lang'
-import { usePlainTown, useStage, useTownLook, useWaiting } from '../stage'
+import { usePhone, usePlainTown, useStage, useTownLook, useWaiting } from '../stage'
 import { leftAs, myTowns } from '../store'
-import { myMidnight, SmallCountdown, usePassed } from './clock'
+import { myMidnight, usePassed } from './clock'
 import { HouseIcon, PlayIcon } from './icons'
 import { NEW_GARDEN } from './spring'
 
 /** What stands in the snow of the town on the front page, so it is clear what friends send. */
 const SHOWN: Counts = { firework: 7, lantern: 3, capsule: 1 }
+
+export function PhoneHeadline() {
+  const over = usePassed(myMidnight())
+  return over ? null : <Title>{w.phoneHero}</Title>
+}
 
 export function Home({ step }: { step: string }) {
   const { scene } = useStage()
@@ -38,7 +44,8 @@ export function Home({ step }: { step: string }) {
     }
   }, [scene, over])
 
-  const hero = over ? w.heroAfter : w.hero
+  const short = usePhone() && !over
+  const [login, setLogin] = useState(false)
   const deleted = step === 'deleted'
   const toTown = town && (
     <Link to={`/newyear/t/${town.id}`} class={over ? 'quiet' : 'primary'}>
@@ -47,15 +54,14 @@ export function Home({ step }: { step: string }) {
     </Link>
   )
   return (
-    <div class="step" key="home">
-      <Title big>
-        <span>{hero[0]}</span> <span>{hero[1]}</span>
-      </Title>
+    <div class="step town-front home-front" key="home">
+      {!short && <Title big>
+        {over ? <><span>{w.heroAfter[0]}</span> <span>{w.heroAfter[1]}</span></> : w.phoneHero}
+      </Title>}
       <p role="status" class={deleted ? 'strong' : 'hidden'}>
         {deleted ? w.deleted : ''}
       </p>
-      <p>{over ? w.pitchAfter : town && !deleted ? w.welcome(others.length + 1) : w.pitch}</p>
-      {!over && <SmallCountdown until={midnight} />}
+      {over && <p>{w.pitchAfter}</p>}
       {over ? (
         <a class="primary" href={NEW_GARDEN}>
           <EggMark style={{ pattern: 'petals', base: 'cream', mark: 'coral' }} size={18} />
@@ -86,12 +92,13 @@ export function Home({ step }: { step: string }) {
           <PlayIcon />
           {town || over ? w.watchAShow : w.showFirst}
         </Link>
-        <Link to="/newyear/visit" class="quiet">
+        <button type="button" class="quiet" onClick={() => setLogin(true)}>
           <KeyIcon />
-          {w.haveCodes}
-        </Link>
+          {access().login}
+        </button>
       </div>
       <SupportButton />
+      {login && <Login close={() => setLogin(false)} />}
     </div>
   )
 }

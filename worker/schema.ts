@@ -1,3 +1,4 @@
+import { audienceSchema } from './audience.ts'
 import { TOWN_TABLES } from './newyear/schema.ts'
 
 const STATEMENTS = [
@@ -57,6 +58,6 @@ let ready = false
 /** Creates the tables the first time this isolate needs them. */
 export async function prepareSchema(db: D1Database): Promise<void> {
   if (ready) return
-  await db.batch([...STATEMENTS, ...TOWN_TABLES].map((sql) => db.prepare(sql)))
+  await db.batch([...STATEMENTS, ...TOWN_TABLES, audienceSchema].map((sql) => db.prepare(sql)))
   ready = true
 }

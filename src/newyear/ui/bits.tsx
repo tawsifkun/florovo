@@ -29,7 +29,7 @@ export function OwnTown({ main, label = w.makeYourOwn }: { main?: boolean; label
   const [mine] = myTowns()
   if (!mine && Date.now() >= myMidnight()) return null
   return (
-    <Link to={mine ? `/newyear/t/${mine.id}` : '/newyear/new'} class={main ? 'primary' : 'quiet'}>
+    <Link to={mine ? `/newyear/t/${mine.id}` : '/newyear/new'} class={main ? 'primary' : 'quiet own-town'}>
       <HouseIcon />
       <span>{mine ? w.goTo() : label}</span>
     </Link>

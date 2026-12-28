@@ -9,7 +9,6 @@ import { go, Link } from '../../ui/router'
 import { arrivedKey, clearArrivedKey } from '../../ui/store'
 import { townApi } from '../api'
 import { w } from '../lang'
-import { townLink } from '../links'
 import { COUNT, type ShowItem } from '../plan'
 import { useStage, useTownLook, useWaiting } from '../stage'
 import { forgetTown, ownedTown, type Progress, progressOf, saveLeft, saveProgress, saveTown } from '../store'
@@ -286,7 +285,7 @@ export function Town({ id, step }: { id: string; step: string }) {
     }
   }
   if (editing) return <Edit {...owner} look={trial ?? view.look} onChange={setTrial} />
-  if (step === 'codes') return <OwnerCodes view={view} ownerKey={key} privateLink={`${townLink(id)}#k=${key}`} />
+  const codes = step === 'codes' && <OwnerCodes view={view} ownerKey={key} />
   if (step === 'capsule-sent') return <OwnSent view={view} />
   if (step.startsWith('capsule') && view.left.capsules > 0) return <SendGift view={view} step={step} ownerKey={key} refresh={again} update={update} />
   if (!view.open && soon) return <Soon {...owner} />
@@ -301,6 +300,7 @@ export function Town({ id, step }: { id: string; step: string }) {
       ) : (
         <Late {...owner} onWatched={ended} />
       )}
+      {codes}
       {import.meta.env.DEV && <Rehearse view={view} />}
     </>
   )

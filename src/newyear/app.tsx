@@ -9,10 +9,10 @@ import { SoundIcon } from '../ui/icons'
 import { Link, usePlace } from '../ui/router'
 import { SupportButton, SupportSheet } from '../ui/support'
 import { chooseTownLang, w } from './lang'
-import { Night, StageContext, useInsets, useScene } from './stage'
+import { Night, usePhone, StageContext, useInsets, useScene } from './stage'
 import { Visit } from './ui/codes'
 import { Create } from './ui/create'
-import { Home, NotFound } from './ui/home'
+import { Home, PhoneHeadline, NotFound } from './ui/home'
 import { ratingMark, TownMark } from './ui/icons'
 import { NamesLayer } from './ui/names'
 import { ShowLayer, usePlaying } from './ui/show'
@@ -70,6 +70,7 @@ export function App() {
   const header = useRef<HTMLElement>(null)
   const area = useRef<HTMLElement>(null)
   const content = useRef<HTMLDivElement>(null)
+  const phone = usePhone()
   const stage = useScene(canvas)
   useInsets(stage.scene, header, area, content)
   // During the show there is nothing on the screen but the sky, the town and the wishes.
@@ -85,7 +86,7 @@ export function App() {
         {stage.trouble === 'offline' && <p>{w.sceneOffline}</p>}
         {!stage.scene && !stage.trouble && <span class="hidden">{w.loading}</span>}
       </div>
-      <div class="page" inert={showing}>
+      <div class={phone ? "page phone" : "page"} inert={showing}>
         <header ref={header}>
           <Link to="/newyear" class="wordmark">
             <TownMark />
@@ -99,6 +100,7 @@ export function App() {
               {t.howItWorks}
             </button>
           </div>
+          {phone && path === '/newyear' && <PhoneHeadline />}
         </header>
         <main ref={area}>
           <div ref={content} class="content">

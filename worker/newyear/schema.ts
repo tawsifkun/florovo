@@ -11,6 +11,7 @@ export const TOWN_TABLES = [
     key_hash TEXT NOT NULL,
     created_at INTEGER NOT NULL
   )`,
+  'CREATE INDEX IF NOT EXISTS towns_by_owner ON towns (key_hash)',
   'CREATE INDEX IF NOT EXISTS towns_by_opening ON towns (opens_at)',
   // `friend` is a hash of the sender's cookie, or "owner". It can be matched to a browser that comes back, never traced to one.
   `CREATE TABLE IF NOT EXISTS gifts (

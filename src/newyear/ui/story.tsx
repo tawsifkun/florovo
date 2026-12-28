@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { FireworkStyle, TownView } from '../../../shared/newyear'
 import { lang, t } from '../../lang'
-import { Paper, Primary, Quiet, Trouble } from '../../ui/bits'
-import { CopyIcon } from '../../ui/icons'
+import { Paper, Primary, Trouble } from '../../ui/bits'
 import { w } from '../lang'
 import { useStage } from '../stage'
 
@@ -95,13 +94,12 @@ function usePicture(view: TownView, link: string) {
 const SHARED = 'shared'
 const nameOf = (problem: unknown) => (problem instanceof DOMException ? problem.name : '')
 
-type StoryProps = { view: TownView; link: string; privateLink: string; open: boolean; onClose: () => void }
+type StoryProps = { view: TownView; link: string; open: boolean; onClose: () => void }
 
-export function Story({ view, link, privateLink, open, onClose }: StoryProps) {
+export function Story({ view, link, open, onClose }: StoryProps) {
   const { picture, failed, retry } = usePicture(view, link)
   const [way, setWay] = useState<Way>(bestWay)
   const [linkCopied, setLinkCopied] = useState(false)
-  const [privateCopied, setPrivateCopied] = useState(false)
   const [said, setSaid] = useState('')
   const [error, setError] = useState('')
   const [waiting, setWaiting] = useState(false)
@@ -125,7 +123,6 @@ export function Story({ view, link, privateLink, open, onClose }: StoryProps) {
     setSaid('')
     setError('')
     setWaiting(false)
-    setPrivateCopied(false)
     copyLink()
   }, [open])
 
@@ -221,32 +218,8 @@ export function Story({ view, link, privateLink, open, onClose }: StoryProps) {
             {waiting ? t.almostReady : way === 'share' ? t.shareInstagram : t.savePicture}
           </Primary>
         )}
-        {!linkCopied && (
-          <Quiet icon={<CopyIcon />} onClick={copyLink}>
-            {t.copyLink}
-          </Quiet>
-        )}
       </div>
       {!linkCopied && <p class="story-link">{link}</p>}
-      {way === 'hold' && (
-        <div>
-          <p class="hint">{t.notSaving}</p>
-          <Quiet
-            icon={<CopyIcon />}
-            onClick={() => {
-              navigator.clipboard?.writeText(privateLink).then(
-                () => {
-                  setPrivateCopied(true)
-                  setLinkCopied(false)
-                },
-                () => setError(w.privateRefused),
-              )
-            }}
-          >
-            {privateCopied ? t.privateCopied : t.copyPrivate}
-          </Quiet>
-        </div>
-      )}
     </Paper>
   )
 }

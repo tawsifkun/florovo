@@ -67,7 +67,7 @@ const pt: Words = {
     ['Quando a caça começa?', 'À meia-noite, quando começa onde você mora o dia que você escolheu: 28 de março de 2027 para a Páscoa, ou 2 de maio de 2027 para a Páscoa ortodoxa.'],
     ['E se eu perder meu link privado?', 'O navegador em que você fez o jardim se lembra de você. O link privado serve para entrar por outro celular, ou se os dados desse navegador forem apagados. Não temos como enviar outro, então guarde bem. Ele fica em “Códigos”.'],
     ['Como coloco no Instagram?', 'Na página do seu jardim, toque em “Compartilhar no meu story”. Você recebe uma imagem para postar e o seu link para colar na figurinha de link. Nada é postado por você.'],
-    ['Preciso de uma conta?', 'Não. Não há cadastro, anúncios nem rastreamento.'],
+    ['Preciso de uma conta?', 'Sem cadastro nem anúncios. Contamos as ações por país aproximado. Os totais diários não incluem nomes nem endereços IP.'],
     ['Quanto tempo dura um jardim?', `Cada jardim e todos os bilhetes são apagados ${LIMITS.keepDays} dias depois do início da caça. Você pode apagar o seu antes.`],
     ['E se alguém escrever algo maldoso?', 'Escolha “Tirar este ovo” embaixo do bilhete e ele some para sempre. Você também pode parar de receber ovos quando quiser.'],
   ],

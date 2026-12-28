@@ -28,7 +28,7 @@ const help: [question: string, answer: string][] = [
   ['When does the hunt open?', 'At midnight, as the day you picked begins where you live: March 28, 2027 for Easter, or May 2, 2027 for Orthodox Easter.'],
   ['What if I lose my private link?', 'The browser you made your garden in remembers you. The private link is for getting in from another phone, or after that browser’s data has been cleared. We can’t send you a new one, so keep it somewhere safe. You’ll find it under “Codes”.'],
   ['How do I put it on Instagram?', 'On your garden’s page, tap “Share to my story”. You get a picture to post and your link to paste into a Link sticker. Nothing is posted for you.'],
-  ['Do I need an account?', 'No. There’s nothing to sign up for, and no ads or tracking.'],
+  ['Do I need an account?', 'No sign-up or ads. We count actions by approximate country. These daily totals contain no names or IP addresses.'],
   ['How long does a garden last?', `Each garden and all its notes are deleted ${LIMITS.keepDays} days after its hunt opens. You can delete yours sooner.`],
   ['What if someone writes something unkind?', 'Choose “Remove this egg” under the note and it’s deleted for good. You can also stop new eggs whenever you like.'],
 ]

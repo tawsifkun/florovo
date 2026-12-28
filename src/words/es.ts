@@ -67,7 +67,7 @@ const es: Words = {
     ['¿Cuándo empieza la búsqueda?', 'A medianoche, cuando comienza en tu país el día que elegiste: el 28 de marzo de 2027 para la Pascua, o el 2 de mayo de 2027 para la Pascua ortodoxa.'],
     ['¿Y si pierdo mi enlace privado?', 'El navegador donde hiciste tu jardín se acuerda de ti. El enlace privado sirve para entrar desde otro teléfono, o si se borran los datos de ese navegador. No podemos enviarte otro, así que guárdalo bien. Lo encuentras en “Códigos”.'],
     ['¿Cómo lo pongo en Instagram?', 'En la página de tu jardín, toca “Compartir en mi historia”. Recibes una imagen para publicar y tu enlace para pegarlo en un sticker de enlace. No publicamos nada por ti.'],
-    ['¿Necesito una cuenta?', 'No. No hay que registrarse, y no hay anuncios ni rastreo.'],
+    ['¿Necesito una cuenta?', 'Sin registro ni anuncios. Contamos las acciones por país aproximado. Los totales diarios no incluyen nombres ni direcciones IP.'],
     ['¿Cuánto dura un jardín?', `Cada jardín y todas sus notas se borran ${LIMITS.keepDays} días después de que empieza la búsqueda. Puedes borrar el tuyo antes.`],
     ['¿Y si alguien escribe algo hiriente?', 'Elige “Quitar este huevito” debajo de la nota y se borra para siempre. También puedes dejar de recibir huevitos cuando quieras.'],
   ],

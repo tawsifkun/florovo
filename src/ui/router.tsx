@@ -5,8 +5,11 @@ import { takeKeyFromAddress } from './store'
 /** Steps inside a page live in history.state, so the browser's back button moves between them. */
 export type Place = { path: string; step: string }
 
+const townHome = document.documentElement.dataset.edition === 'newyear' && location.hostname === 'florovo.app' && location.pathname === '/'
+const browserPath = (path: string) => townHome && path === '/newyear' ? '/' : path
+
 const read = (): Place => ({
-  path: location.pathname.replace(/(.)\/+$/, '$1'),
+  path: townHome && location.pathname === '/' ? '/newyear' : location.pathname.replace(/(.)\/+$/, '$1'),
   step: (history.state as { step?: string } | null)?.step ?? '',
 })
 
@@ -23,7 +26,7 @@ export function markMoved() {
 
 export function go(path: string, step = '', replace = false) {
   markMoved()
-  history[replace ? 'replaceState' : 'pushState']({ step }, '', path)
+  history[replace ? 'replaceState' : 'pushState']({ step }, '', browserPath(path))
   tell()
 }
 
@@ -49,7 +52,7 @@ export function Link(props: { to: string; class?: string; children: ComponentChi
   return (
     <a
       {...rest}
-      href={to}
+      href={browserPath(to)}
       onClick={(event) => {
         if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         event.preventDefault()

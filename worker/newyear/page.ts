@@ -42,6 +42,7 @@ export async function townPage(request: Request, env: Env): Promise<Response> {
     }
   }
 
+  if (url.pathname === '/') path = '/'
   const page = await fillPage(url, env, path, about, data, { file: '/newyear', data: 'town-data' })
   if (url.pathname.startsWith('/newyear/t/')) {
     page.headers.set('X-Robots-Tag', 'noindex')

@@ -1,10 +1,11 @@
+import { GuestCodes, access } from './codes'
 import { useEffect, useState } from 'preact/hooks'
 import type { Gift } from '../../../shared/newyear'
 import { clearedAt } from '../../../shared/newyear-rules'
 import { messageOf } from '../../api'
 import { t } from '../../lang'
 import { Confirm, copyLabel, Primary, Quiet, Title, Trouble, useCopy } from '../../ui/bits'
-import { BinIcon, BrushIcon, CopyIcon, KeyIcon, LockIcon, OptionsIcon, RenewIcon, SendIcon, ShareIcon } from '../../ui/icons'
+import { BinIcon, BrushIcon, CopyIcon, KeyIcon, LockIcon, OptionsIcon, RenewIcon, ShareIcon } from '../../ui/icons'
 import { go } from '../../ui/router'
 import { SupportButton, SupportNote } from '../../ui/support'
 import { townApi } from '../api'
@@ -14,7 +15,6 @@ import { planShow } from '../plan'
 import { needsTap, unlock } from '../sound'
 import { useStage } from '../stage'
 import { forgetTown } from '../store'
-import { useReminder } from './bits'
 import { Countdown, shortDate } from './clock'
 import { AgainIcon, CapsuleIcon, FireworkIcon, PlayIcon } from './icons'
 import { Letters } from './letters'
@@ -24,7 +24,6 @@ import { Spring } from './spring'
 import { Story } from './story'
 import type { TownProps } from './town'
 
-const isCancel = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
 
 /** The last day a town can still be seen. */
 const leaves = (view: TownProps['view']) => shortDate(clearedAt(view, view.counts.capsule))
@@ -32,8 +31,9 @@ const leaves = (view: TownProps['view']) => shortDate(clearedAt(view, view.count
 /** What an owner can do with their town at any time, and the paper of options that unfolds under it. */
 function useTownTools({ view, ownerKey, refresh }: TownProps) {
   const { trouble } = useStage()
-  const { id, name, counts, closed, locked, open } = view
+  const { id, counts, closed, locked } = view
   const path = `/newyear/t/${id}`
+  const [guest, setGuest] = useState(false)
   const link = townLink(id)
   const share = useCopy(link)
   const [more, setMore] = useState(false)
@@ -56,39 +56,24 @@ function useTownTools({ view, ownerKey, refresh }: TownProps) {
       await refresh()
     })
 
-  const canSend = 'share' in navigator
-  const send = async () => {
-    try {
-      await navigator.share({ title: w.townOf(name), text: open ? undefined : w.shareText, url: link })
-    } catch (problem) {
-      if (!isCancel(problem)) await share.copy()
-    }
-  }
-
   return {
     trouble,
-    copy: <Quiet {...copyLabel(share.copied, t.copyLink, <CopyIcon />)} onClick={() => void share.copy()} />,
-    send: canSend && (
-      <Quiet icon={<SendIcon />} onClick={() => void send()}>
-        {t.sendLink}
-      </Quiet>
-    ),
     /** Sharing is the main thing to do. Without a picture to post, it's the link. */
     main: trouble ? (
-      <Primary {...copyLabel(share.copied, t.copyLink, <CopyIcon />)} onClick={() => void share.copy()} />
+      <Primary {...copyLabel(share.copied, t.toStory, <CopyIcon />)} onClick={() => void share.copy()} />
     ) : (
       <Primary icon={<ShareIcon />} onClick={() => setStory(true)}>
         {t.toStory}
       </Primary>
     ),
     edit: (
-      <Quiet icon={<BrushIcon />} onClick={() => go(path, 'edit')}>
+      <Quiet class="edit-town" icon={<BrushIcon />} onClick={() => go(path, 'edit')}>
         {w.editTown}
       </Quiet>
     ),
     codes: (
       <Quiet icon={<KeyIcon />} onClick={() => go(path, 'codes')}>
-        {t.codes}
+        {access().mine}
       </Quiet>
     ),
     options: (
@@ -104,6 +89,7 @@ function useTownTools({ view, ownerKey, refresh }: TownProps) {
     ),
     drawer: more && (
       <div class="drawer" id="more">
+        <Quiet onClick={() => setGuest(true)}>{access().guest}</Quiet>
         <Quiet icon={<FireworkIcon off={!closed} />} busy={changing} onClick={() => void change({ closed: !closed })}>
           {closed ? w.allowNew : w.stopNew}
         </Quiet>
@@ -119,7 +105,7 @@ function useTownTools({ view, ownerKey, refresh }: TownProps) {
           onYes={() =>
             attempt(async () => {
               await townApi.newCodes(id, ownerKey)
-              go(path, 'codes')
+              setGuest(true)
             })
           }
         />
@@ -139,7 +125,7 @@ function useTownTools({ view, ownerKey, refresh }: TownProps) {
         />
       </div>
     ),
-    sheet: !trouble && <Story view={view} link={link} privateLink={`${link}#k=${ownerKey}`} open={story} onClose={() => setStory(false)} />,
+    sheet: <>{guest && <GuestCodes view={view} ownerKey={ownerKey} close={() => setGuest(false)} />}{!trouble && <Story view={view} link={link} open={story} onClose={() => setStory(false)} />}</>,
   }
 }
 
@@ -147,17 +133,15 @@ function useTownTools({ view, ownerKey, refresh }: TownProps) {
 export function Waiting(props: TownProps & { saved: boolean }) {
   const { view, clock, saved } = props
   const { id, name, counts, closed, locked } = view
-  const link = townLink(id)
   const tools = useTownTools(props)
   useStanding(name, sealed, 'sealed')
-  const reminder = useReminder({ at: view.opensAt, title: w.remindOwner(name), body: w.remindOwnerBody, link, name: 'midnight' })
   const notes = [saved && w.saved, closed && w.stopped, locked && t.onlyCodes, counts.capsule > 0 && w.sealed(counts.capsule)].filter(Boolean)
   return (
-    <div class="step" key="waiting">
+    <div class="step town-front" key="waiting">
       <Title>{w.townOf(name)}</Title>
       <div>
         <p role="status" class="strong">
-          {w.waiting(counts)}
+          {w.phoneWaiting(counts)}
         </p>
         {notes.length > 0 && <p>{notes.join(' ')}</p>}
       </div>
@@ -166,22 +150,17 @@ export function Waiting(props: TownProps & { saved: boolean }) {
       {tools.status}
       <div>
         <div class="tiles">
-          {!tools.trouble && tools.copy}
-          {tools.send}
           {tools.edit}
           {view.left.capsules > 0 && (
             <Quiet icon={<CapsuleIcon />} onClick={() => go(`/newyear/t/${id}`, 'capsule')}>
               {w.buryPrediction}
             </Quiet>
           )}
-          <Quiet {...reminder.button}>{w.remindMe}</Quiet>
           {tools.codes}
           {tools.options}
         </div>
         {tools.drawer}
       </div>
-      {reminder.status}
-      {!tools.trouble && <p class="hint">{w.opensItself}</p>}
       <SupportButton />
       {tools.sheet}
     </div>
@@ -285,10 +264,8 @@ export function After(props: AfterProps) {
   const { scene } = useStage()
   const { id, name, counts } = view
   const gifts = view.gifts ?? []
-  const link = townLink(id)
   const tools = useTownTools(props)
   const wishes = useCopy([w.copyHeading(name), ...gifts.map((gift) => `${gift.message}\n${gift.from}`)].join('\n\n'))
-  const reminder = useReminder({ at: view.capsuleAt, title: w.remindCapsules(name), body: w.remindCapsulesBody, link, name: 'capsules' })
   const buried = counts.capsule > 0 && !view.capsulesOpen
   const flying = useTheirSky(gifts, name)
   return (
@@ -335,8 +312,6 @@ export function After(props: AfterProps) {
       {buried && (
         <section class="part">
           <p>{w.sealed(counts.capsule)}</p>
-          <Quiet {...reminder.button}>{w.remindMe}</Quiet>
-          {reminder.status}
         </section>
       )}
       {view.capsulesOpen && !!view.capsules?.length && (

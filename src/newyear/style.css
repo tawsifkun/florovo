@@ -520,3 +520,115 @@ h2,
     padding-inline: 11px;
   }
 }
+
+/* Phone layout keeps the controls touch-sized while giving the skyline room. */
+.phone header { flex-wrap: wrap; }
+.phone .wordmark { font-size: 1.08rem; }
+.phone .tools { gap: 5px; font-size: .84rem; }
+.phone .tools .quiet { padding-inline: 10px; }
+.phone header h1 {
+  width: 100%;
+  margin: 12px auto 0;
+  text-align: center;
+  font-size: clamp(1.35rem, 6vw, 1.7rem);
+  line-height: 1.12;
+}
+.phone main { font-size: .89rem; line-height: 1.35; }
+.phone main h1 { font-size: clamp(1.25rem, 5.6vw, 1.55rem); }
+.phone .step { gap: 10px; }
+.phone .town-front { justify-items: center; text-align: center; }
+.phone .town-front > h1 {
+  text-shadow: 0 1px 4px #081432, 0 0 12px #081432, 0 2px 8px #081432;
+}
+.phone .town-front .dial { justify-content: center; gap: 16px; }
+.phone .town-front .dial b { font-size: 1.48rem; }
+.phone .town-front .dial small { font-size: .76rem; }
+.phone .town-front .dial > span { gap: 1px; }
+.phone .tiles .quiet { min-height: 52px; padding-block: 7px; gap: 3px; font-size: .81rem; }
+.phone .step > .primary { min-height: 48px; font-size: .96rem; }
+.phone .town-front > .own-town {
+  width: 100%;
+  min-height: 56px;
+  border-radius: 28px;
+  background: #9de8dd;
+  color: #102e42;
+  font-size: 1.06rem;
+  font-weight: 700;
+  --slab-edge: #438f91;
+}
+.phone .town-front > .own-town:active { background: #80d7cb; }
+.phone .town-codes { width: min(370px, 100% - 24px); border-radius: 18px; }
+.phone .town-codes .paper-in { padding: 20px 16px; }
+.phone .town-codes .step { margin-top: 14px; text-align: left; }
+.phone .town-codes .codes { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+.phone .town-codes dd { font-size: clamp(.92rem, 4.25vw, 1.12rem); letter-spacing: 0; }
+.phone .town-codes .row > * { padding-inline: 8px; min-height: 46px; text-align: center; }
+.phone .town-codes .part { margin-top: 0; gap: 5px; }
+.phone .town-codes::backdrop { background: rgb(5 15 42 / .55); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .phone header h1 { position: absolute; top: 60px; right: 2%; width: 43%; font-size: 1.1rem; }
+}
+@media (max-width: 350px) {
+  .phone .town-codes .row { flex-wrap: wrap; }
+  .phone .town-codes .codes { grid-template-columns: 1fr; }
+}
+
+.paper.town-access {
+  width: min(460px, 100% - 32px);
+  border-radius: 24px;
+  text-align: left;
+}
+.town-access::backdrop { background: rgb(5 15 42 / .56); }
+.town-access .paper-top h2 { font-size: clamp(1.25rem, 5vw, 1.65rem); }
+.access-body { display: grid; gap: 14px; margin-top: 14px; font-size: .95rem; }
+.access-body code {
+  padding: 20px 16px;
+  background: rgb(34 63 106 / .08);
+  border-radius: 16px;
+  color: #15284e;
+  font: 600 1.13rem/1.65 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+  text-align: center;
+}
+.access-body input { display: block; margin-top: 8px; width: 100%; font-size: 1rem; }
+.access-body > :empty { display: none; }
+@media (max-width: 899px) {
+  .paper.town-access {
+    width: 100%;
+    margin: auto auto 0;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .town-access .paper-in { padding: 22px 20px; }
+  .town-access .paper-in::before {
+    content: ''; display: block; width: 44px; height: 4px;
+    margin: -10px auto 12px; background: #bcc3cc; border-radius: 8px;
+  }
+}
+@media (min-width: 900px) {
+  main:has(.town-front) {
+    width: calc(var(--gutter) + min(340px, 36vw));
+    align-content: safe end;
+    padding-bottom: max(82px, 9vh);
+  }
+  main:has(.town-front) .content { width: 100%; min-width: 0; }
+  .town-front.step { gap: 12px; font-size: .9rem; line-height: 1.4; }
+  .town-front h1, .town-front h1.big { font-size: clamp(1.6rem, 2.6vw, 2.2rem); line-height: 1.17; }
+  .town-front h1.big span:last-child { white-space: normal; }
+  .town-front .dial { gap: 15px; }
+  .town-front .dial b { font-size: 1.55rem; }
+  .town-front .dial small { font-size: .76rem; }
+  .town-front > .primary { min-height: 48px; padding: 12px 22px; font-size: .95rem; justify-self: center; }
+  .town-front .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+  .town-front .tiles .quiet:not(.edit-town) {
+    min-height: 44px; padding: 6px 0; font-size: .86rem;
+    background: transparent; border: 0; box-shadow: none; text-decoration: underline; text-underline-offset: 4px;
+  }
+  .town-front .tiles .quiet:not(.edit-town) svg { display: none; }
+  .town-front .tiles .edit-town {
+    position: fixed; right: var(--gutter); bottom: 24px; min-height: 44px;
+    padding: 8px 17px; flex-direction: row; font-size: .9rem;
+  }
+  .town-front .tiles .edit-town svg { width: 18px; height: 18px; }
+}

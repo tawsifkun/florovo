@@ -1,3 +1,4 @@
+import { recordAction } from './audience.ts'
 import { DEFAULT_LOOK, LIMITS, readMine, REVIEW_PAGES, writeMine } from '../shared/garden.ts'
 import type { Egg, EggStyle, GardenView, Look, ReviewPage } from '../shared/garden.ts'
 import { cleanText, isHoliday, opensAt, parseLook, parseSpot, parseStyle, textProblem, tidyCode } from '../shared/rules.ts'
@@ -242,6 +243,7 @@ async function createGarden(request: Request, env: Env): Promise<Response> {
     if (row) {
       const lang = langOf(request)
       if (lang !== 'en') await env.DB.prepare('INSERT OR REPLACE INTO languages (garden_id, lang) VALUES (?, ?)').bind(row.id, lang).run()
+      await recordAction(env.DB, request, 'garden')
       return remember(setCookies(json({ id: row.id, key }, 201), row.id, key, opens), request, { id: row.id, name })
     }
   }
@@ -357,6 +359,7 @@ async function hideEgg(request: Request, env: Env, id: string): Promise<Response
     throw problems.taken()
   }
   const response = json({ ok: true, count: await countEggs(env, id) }, 201)
+  await recordAction(env.DB, request, 'egg')
   return visitorCookie(response, GARDEN.friend, friend, id, Math.max(0, Math.ceil((garden.opens_at - now) / 1000)))
 }
 
@@ -517,7 +520,8 @@ export default {
     const address = sites && movedTo(sites, url, Date.now())
     if (address) return sendTo(address)
     let page: Response
-    if (pathname.startsWith('/g/')) page = await gardenPage(request, env)
+    if (pathname === '/' && url.hostname === 'florovo.app' && sites?.here === 'front') page = await townPage(request, env)
+    else if (pathname.startsWith('/g/')) page = await gardenPage(request, env)
     else if (/^\/newyear(?:\/|$)/.test(pathname)) page = await townPage(request, env)
     else if (pathname === '/es' || pathname === '/pt') page = await frontPage(request, env, pathname === '/es' ? 'es' : 'pt')
     else if (sites?.here === 'easter' && !isFile(pathname)) page = await homePage(request, env)

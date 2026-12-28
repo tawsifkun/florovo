@@ -4,6 +4,7 @@ import { call } from '../api'
 
 /** Errors are ApiError from ../api. Codes worth handling: not_found, locked, open, not_open, closed, full, enough, too_late, bad_text, past, slow_down. */
 export const townApi = {
+  login: (key: string) => call<{ id: string; name: string }>('POST', '/owner/login', undefined, { key }, '/api/towns'),
   create: (town: { name: string; look: TownLook; tz: string }) => call<{ id: string; key: string }>('POST', '', undefined, town, '/api/towns'),
   view: (id: string, key?: string) => call<TownView>('GET', `/${id}`, key, undefined, '/api/towns'),
   /** The owner sends their key and may only bury capsules. */

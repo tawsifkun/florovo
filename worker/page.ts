@@ -96,7 +96,7 @@ export async function fillPage(
   if (sites?.here) {
     rewriter.on('head', { element: (element) => void element.append(`<link rel="canonical" href="${url.origin + path}" />`, { html: true }) })
     // The town's page leads to the garden, which is at another address then. src/newyear/ui/spring.tsx reads this.
-    if (sites.here === 'newyear') rewriter.on('html', { element: (element) => void element.setAttribute('data-easter', sites.easter) })
+    if (from.file === '/newyear') rewriter.on('html', { element: (element) => void element.setAttribute('data-easter', sites.easter) })
   }
   makeAbsolute('meta[property="og:image"]')
   makeAbsolute('meta[name="twitter:image"]')

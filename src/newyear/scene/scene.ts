@@ -216,10 +216,13 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   /** The camera's frame for this much room above the town and this much of the show's view. */
   function frameFor(v: Insets, w: number, h: number, space: number, k: number, out: Frame) {
     const fw = Math.max(120, w - v.left - v.right), fh = Math.max(120, h - v.top - v.bottom), sky = fh * 0.32 * space
-    everyday.unit = Math.min((fh - sky) / FRAME_H, fw / FRAME_W)
+    const close = w <= 600 && h >= w && !chosen
+    everyday.unit = close
+      ? Math.min((fh - sky * 0.36) / 5.05, fw / 6.35)
+      : Math.min((fh - sky) / FRAME_H, fw / FRAME_W)
     everyday.x = v.left + fw / 2
-    const middle = v.top + fh / 2, low = v.top + fh - (FRAME_H * everyday.unit) / 2
-    everyday.y = middle + (low - middle) * Math.min(1, space)
+    const middle = v.top + fh / 2, low = v.top + fh - ((close ? 5.05 : FRAME_H) * everyday.unit) / 2
+    everyday.y = close ? low : middle + (low - middle) * Math.min(1, space)
     // The show: words underneath, the town low, and the rest is sky.
     const words = h * (w < h ? 0.22 : 0.212)
     onStage.unit = Math.min(w / 6.9, h * (w < h ? 0.061 : 0.082))
