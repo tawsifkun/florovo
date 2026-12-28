@@ -1,5 +1,5 @@
 User-agent: *
-Allow: /
 Disallow: /api/
+Allow: /
 
 Sitemap: https://florovo.app/sitemap.xml
