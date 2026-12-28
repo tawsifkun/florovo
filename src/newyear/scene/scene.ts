@@ -626,7 +626,12 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
           return Promise.race([compiled, new Promise<void>((done) => setTimeout(done, 3000))])
         }).then(() => job(meet()).grow()).then(() => {
           drawable = true
-          setTimeout(() => void lookAhead(), 900)
+          // Only speculative shader preparation can wait for idle time.
+          setTimeout(() => {
+            const warm = () => { if (!gone) void lookAhead() }
+            if ('requestIdleCallback' in window) window.requestIdleCallback(warm, { timeout: 2400 })
+            else warm()
+          }, 900)
           nextAmbient = performance.now() + 1200
           fuse = Math.max(fuse, performance.now() + 500)
         })

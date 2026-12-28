@@ -113,8 +113,8 @@ type TownPreviews = { home: Preview; send: (name: string) => Preview; waiting: (
 export const TOWN_PREVIEWS: Record<Lang, TownPreviews> = {
   en: {
     home: {
-      title: `${SITE}: fireworks from your friends at midnight`,
-      description: 'Make a tiny snowy town and share the link. Friends send fireworks with wishes inside, and at midnight on New Year’s Eve they go up one by one.',
+      title: 'Florovo – A Little World Made for Your Friends',
+      description: "Make a tiny snowy town and share it. Friends send fireworks with wishes inside, and at midnight on New Year's Eve they light up your sky.",
     },
     send: (name) => ({
       title: `Send ${name} a firework for midnight`,

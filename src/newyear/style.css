@@ -662,3 +662,26 @@ h1.big .sky-title, .sky-intro { display: none; }
     margin: 2px 0 8px;
   }
 }
+
+.home-front .about-link {
+  color: inherit;
+  font-size: .82rem;
+  text-underline-offset: .2em;
+  padding: 8px 4px;
+  justify-self: center;
+  pointer-events: auto;
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  .home-front .about-link { position: fixed; right: var(--gutter); bottom: 24px; }
+}
+
+.home-front .home-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  .home-front .home-info { display: contents; }
+}

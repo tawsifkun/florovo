@@ -517,6 +517,17 @@ export default {
     if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request)
 
     const sites = sitesFor(env.ROOT_DOMAIN, url)
+    // Keep the static information page outside seasonal app routing.
+    if (pathname === '/about' || pathname === '/about/' || pathname === '/about/index.html') {
+      if (pathname !== '/about/' || (sites?.here && url.hostname !== env.ROOT_DOMAIN)) {
+        return Response.redirect(new URL('/about/', sites?.here ? `https://${env.ROOT_DOMAIN}` : url.origin).href, 301)
+      }
+      const info = await env.ASSETS.fetch(request)
+      if (!sites || sites.here) return info
+      const preview = new Response(info.body, info)
+      preview.headers.set('X-Robots-Tag', 'noindex')
+      return preview
+    }
     const address = sites && movedTo(sites, url, Date.now())
     if (address) return sendTo(address)
     let page: Response

@@ -1,18 +1,5 @@
-# Gardens and towns are for the people who were sent the link, not for search results.
 User-agent: *
-Disallow: /g/
-Disallow: /newyear/t/
+Allow: /
 Disallow: /api/
 
-# These fetch a page only to draw the preview card when someone shares its link.
-User-agent: facebookexternalhit
-User-agent: Facebot
-User-agent: WhatsApp
-User-agent: Twitterbot
-User-agent: TelegramBot
-User-agent: LinkedInBot
-User-agent: Slackbot-LinkExpanding
-User-agent: Discordbot
-Allow: /g/
-Allow: /newyear/t/
-Disallow: /api/
+Sitemap: https://florovo.app/sitemap.xml

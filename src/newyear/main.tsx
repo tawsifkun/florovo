@@ -6,4 +6,8 @@ import { App } from './app'
 import { startTownLang } from './lang'
 
 takeKeyFromAddress()
-void startTownLang().then(() => render(<App />, document.getElementById('app')!))
+void startTownLang().then(() => {
+  const root = document.getElementById('app')!
+  root.replaceChildren()
+  render(<App />, root)
+})

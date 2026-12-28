@@ -258,7 +258,7 @@ describe('the Worker', () => {
     for (const origin of ['https://florovo.me', TOWNS, EASTER, 'https://florovo.someone.workers.dev']) {
       for (const [path, which] of [['/', 'easter'], ['/new', 'easter'], ['/es', 'easter'], ['/newyear', 'newyear'], ['/newyear/visit', 'newyear'], ['/t/maya-pk5ks', 'easter']] as const) {
         const page = await call(origin + path, { mf })
-        assert.deepEqual([page.status, edition(page.text), page.headers.get('X-Robots-Tag'), canonical(page.text)], [200, which, null, undefined], origin + path)
+        assert.deepEqual([page.status, edition(page.text), page.headers.get('X-Robots-Tag'), canonical(page.text)], [200, which, path === '/newyear/visit' ? 'noindex' : null, undefined], origin + path)
         assert.ok(!page.text.includes('data-easter'))
       }
     }

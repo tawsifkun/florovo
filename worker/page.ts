@@ -80,6 +80,7 @@ export async function fillPage(
     const { lang, title, description, image = PREVIEWS[lang].image } = about
     rewriter.on('html', { element: (element) => void element.setAttribute('lang', lang) })
     setContent('meta[property="og:image:alt"]', image)
+    setContent('meta[name="twitter:image:alt"]', image)
     rewriter.on('title', { element: (element) => void element.setInnerContent(title) })
     setContent('meta[property="og:title"]', title)
     setContent('meta[name="twitter:title"]', title)

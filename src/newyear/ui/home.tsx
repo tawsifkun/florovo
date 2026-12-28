@@ -32,7 +32,7 @@ export function Home({ step }: { step: string }) {
   useTownLook(mine?.look ?? DEFAULT_TOWN, mine && town.name)
   useWaiting(mine ? `home ${town.id}` : 'home', over ? undefined : (mine?.counts ?? SHOWN))
   useEffect(() => {
-    document.title = `${SITE}: ${w.headline}`
+    document.title = lang === 'en' ? 'Florovo – A Little World Made for Your Friends' : `${SITE}: ${w.headline}`
   }, [lang])
   useEffect(() => {
     scene?.setClock(over ? 0 : null)
@@ -101,7 +101,10 @@ export function Home({ step }: { step: string }) {
           {access().login}
         </button>
       </div>
-      <SupportButton />
+      <div class="home-info">
+        <SupportButton />
+        <a class="about-link" href="/about/">{lang === 'en' ? 'About Florovo' : 'Sobre Florovo'}</a>
+      </div>
       {login && <Login close={() => setLogin(false)} />}
     </div>
   )

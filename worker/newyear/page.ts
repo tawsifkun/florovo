@@ -43,8 +43,36 @@ export async function townPage(request: Request, env: Env): Promise<Response> {
   }
 
   if (url.pathname === '/') path = '/'
+  const home = /^\/(?:newyear(?:\/(?:es|pt))?\/?)?$/.test(url.pathname)
+  const route = url.pathname.replace(/\/$/, '')
+  const actions: Record<string, [string, string]> = {
+    '/newyear/new': ['Make a snowy town · Florovo', 'Choose the look of your snowy town, then invite friends to send fireworks and wishes for New Year’s Eve.'],
+    '/newyear/try': ['Watch a sample fireworks show · Florovo', 'See how fireworks, lanterns and wishes appear over a sample Florovo town at midnight.'],
+    '/newyear/visit': ['Visit a town · Florovo', 'Enter the visitor codes supplied by the town owner.'],
+  }
+  const action = actions[route]
+  if (action) {
+    path = route
+    about = { ...about, title: action[0], description: action[1] }
+  }
   const page = await fillPage(url, env, path, about, data, { file: '/newyear', data: 'town-data' })
-  if (url.pathname.startsWith('/newyear/t/')) {
+  if (home) {
+    const [heading, intro, link] = {
+      en: ['Fireworks at midnight', 'Share your town. Each firework reveals a wish from a friend.', 'About Florovo'],
+      es: ['Fuegos artificiales a medianoche', 'Comparte tu pueblito. Cada fuego artificial revela el deseo de un amigo.', 'Sobre Florovo'],
+      pt: ['Fogos à meia-noite', 'Compartilhe sua cidadezinha. Cada fogo de artifício revela o desejo de um amigo.', 'Sobre Florovo'],
+    }[lang]
+    const html = new HTMLRewriter().on('#app', { element(el) {
+      el.setInnerContent(`<main><div class="content"><div class="step town-front home-front"><h1 class="big">${heading}</h1><p>${intro}</p><a class="about-link" href="/about/">${link}</a></div></div></main>`, { html: true })
+    } })
+    if (path === '/' || path === '/newyear') {
+      html.on('head', { element(el) {
+        el.append('<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Florovo","url":"https://florovo.app/"}</script>', { html: true })
+      } })
+    }
+    return html.transform(page)
+  }
+  if (route !== '/newyear/new' && route !== '/newyear/try') {
     page.headers.set('X-Robots-Tag', 'noindex')
     // The page holds the server's clock, so a browser must never bring back an old copy of it.
     page.headers.set('Cache-Control', 'no-store')

@@ -668,7 +668,7 @@ describe('the pages', () => {
       assert.equal(status, 200, path)
       assert.match(headers.get('Content-Type')!, /text\/html/)
       assert.equal(headers.get('Content-Security-Policy'), "frame-ancestors 'none'")
-      assert.equal(headers.get('X-Robots-Tag'), path.startsWith('/newyear/t/') ? 'noindex' : null, path)
+      assert.equal(headers.get('X-Robots-Tag'), /^\/newyear(?:\/(?:new|try|es|pt))?\/?$/.test(path) ? null : 'noindex', path)
       assert.ok(text.includes(TOWN_PAGE) && !text.includes('town-data'), path)
       for (const tag of ['og:title', 'og:description', 'og:site_name', 'og:type', 'og:image:alt', 'twitter:card', 'twitter:title', 'twitter:description', 'description']) assert.match(text, new RegExp(`="${tag}" content="[^"]+"`), tag)
       for (const tag of ['og:image', 'twitter:image']) assert.ok(text.includes(`="${tag}" content="${ORIGIN}/newyear-og.jpg"`), tag)
@@ -680,7 +680,7 @@ describe('the pages', () => {
 
   test('the front page speaks three languages', async () => {
     for (const [path, lang, title] of [
-      ['/newyear', 'en', 'Florovo: fireworks from your friends at midnight'], ['/newyear/es', 'es', 'Florovo: fuegos artificiales de tus amigos a medianoche'],
+      ['/newyear', 'en', 'Florovo – A Little World Made for Your Friends'], ['/newyear/es', 'es', 'Florovo: fuegos artificiales de tus amigos a medianoche'],
       ['/newyear/pt', 'pt', 'Florovo: fogos dos seus amigos à meia-noite'],
     ] as const) {
       const { text } = await html(path)
@@ -729,11 +729,20 @@ describe('the pages', () => {
     assert.ok(!(await html(`/newyear/t/${town.id}`, { cookie: `town_${town.id}=1` })).text.includes('town-data'))
   })
 
-  test('search engines are kept out of towns while link previews may read them', async () => {
+  test('the homepage is readable without JS and private routes remain crawlable for noindex', async () => {
     const robots = await readFile(new URL('../public/robots.txt', import.meta.url), 'utf8')
-    const [everyone, previews] = robots.split(/\n\n(?=# These)/)
-    assert.match(everyone!, /^User-agent: \*$[^]*^Disallow: \/newyear\/t\/$/m)
-    assert.match(previews!, /^User-agent: WhatsApp$[^]*^Allow: \/newyear\/t\/$/m)
+    assert.doesNotMatch(robots, /Disallow: \/(?:g|newyear|t)\//)
+    assert.match(robots, /Sitemap: https:\/\/florovo.app\/sitemap.xml/)
+    const { text } = await html('/newyear')
+    assert.match(text, /<h1[^>]*>Fireworks at midnight<\/h1>/)
+    assert.match(text, /href="\/about\/"/)
+    const schema = JSON.parse(text.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)![1]!)
+    assert.deepEqual(schema, { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Florovo', url: 'https://florovo.app/' })
+    for (const route of ['/newyear/visit', '/newyear/t/example', '/newyear/login']) {
+      const reply = await html(route)
+      assert.equal(reply.headers.get('X-Robots-Tag'), 'noindex')
+      assert.doesNotMatch(reply.text, /application\/ld\+json/)
+    }
   })
 })
 
