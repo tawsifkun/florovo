@@ -1,5 +1,7 @@
 # Florovo
 
+Created by [Tawsif Karim (@tawsifkun)](https://github.com/tawsifkun) · [Visit Florovo](https://florovo.app/)
+
 Decorate a tiny 3D garden and share its link. Friends paint an egg, write a note and hide it in the grass. On Easter morning you go and find them.
 
 For New Year it's a tiny snowy town instead. Friends send fireworks with a wish inside, and at midnight they all go up.
@@ -122,4 +124,10 @@ Three things to update by hand:
 
 ## Licence
 
-All rights reserved for now. An open source licence will be added when the project is made public.
+Copyright © 2026 Tawsif Karim (@tawsifkun) and Florovo contributors.
+
+Florovo is free software under the [GNU Affero General Public License, version 3 only](LICENSE) (AGPL-3.0-only), without warranty. Keep the copyright and licence notices when sharing copies. If you modify Florovo and run it online, prominently offer everyone who interacts with your version a free download of its corresponding source code.
+
+Third-party dependencies retain their own licences. This licence does not grant trademark rights to the Florovo name or logo. The separately sold wallpaper packs are outside this repository and are not included.
+
+When running your own instance, use your own Cloudflare database, domain and service settings. Never commit credentials, owner codes or user data.

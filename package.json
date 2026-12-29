@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Decorate a tiny 3D garden, share the link, and find the eggs your friends hide in it on Easter.",
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "engines": { "node": ">=22.18" },
   "scripts": {
