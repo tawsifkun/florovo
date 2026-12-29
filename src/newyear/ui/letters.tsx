@@ -31,8 +31,8 @@ export function Letter({ gift, button, onButton, onClose, onRemove }: LetterProp
     <Paper open={gift !== null} onClose={onClose} label={label} class="note">
       {shown && (
         <>
-          <blockquote>{shown.message}</blockquote>
-          <p class="from">
+          <blockquote class="wish-enter" key={shown.id}>{shown.message}</blockquote>
+          <p class="from wish-enter" key={`from:${shown.id}`}>
             {t.from} {shown.from}
             <GiftMark gift={shown} size={30} />
           </p>
