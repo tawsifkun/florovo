@@ -1,3 +1,4 @@
+import { bramble } from './bramble'
 import * as T from 'three'
 import { playNight } from '../sound'
 import { EXTRA, snowAt, TREES } from './world/layout'
@@ -9,16 +10,10 @@ export function playful(scene: T.Scene, camera: T.PerspectiveCamera, calm: boole
   const root = new T.Group()
   scene.add(root)
   const sphere = new T.SphereGeometry(1, 12, 8)
-  const ear = new T.ConeGeometry(1, 1, 6)
-  const fur = new T.MeshStandardMaterial({ color: '#e06b26' })
   const white = new T.MeshStandardMaterial({ color: '#fff3dc' })
-  const black = new T.MeshStandardMaterial({ color: '#261d30' })
-  const fox = new T.Group(), head = new T.Group()
-  fox.userData.action = 'wake'
-  fox.position.set(-.64, snowAt(-.64,-2.34)+.035, -2.34)
-  fox.rotation.y = -2.84
+  const animal = bramble()
+  const { fox } = animal
   root.add(fox)
-  fox.add(head)
   function part(parent: T.Group, mat: T.Material, x:number,y:number,z:number, a:number,b:number,c:number, geo:T.BufferGeometry=sphere) {
     const mesh = new T.Mesh(geo,mat)
     mesh.position.set(x,y,z)
@@ -26,18 +21,6 @@ export function playful(scene: T.Scene, camera: T.PerspectiveCamera, calm: boole
     parent.add(mesh)
     return mesh
   }
-  const back = part(fox,fur,0,.106,0,.237,.139,.159)
-  const tail = part(fox,fur,-.04,.06,.142,.237,.077,.08)
-  tail.rotation.y = -.14
-  part(fox,white,.137,.07,.167,.076,.059,.065)
-  part(head,fur,0,0,0,.145,.123,.119)
-  const eyes = [-1,1].map(side => {
-    part(head,fur,side*.086,.114,0,.062,.15,.05,ear).rotation.z = -side*.31
-    part(head,black,side*.09,.12,.032,.03,.081,.019,ear).rotation.z = -side*.31
-    part(head,white,side*.052,-.046,.067,.075,.05,.062)
-    return part(head,black,side*.061,.004,.11,.018,.004,.01)
-  })
-  part(head,black,0,-.033,.139,.021,.016,.014)
   const ball = part(root,white,0,0,0,.086,.086,.086)
   ball.visible = false
   const vapour = Array.from({length:7}, () => {
@@ -97,11 +80,7 @@ export function playful(scene: T.Scene, camera: T.PerspectiveCamera, calm: boole
       root.visible = active
       const target = time < until ? 1 : 0
       awake += (target-awake)*(calm ? 1 : 1-Math.exp(-dt*(target ? 10 : 3)))
-      back.scale.y = .139 + (calm ? 0 : .006*Math.sin(time*2.4))
-      head.position.set(.105,.154+awake*.173,.082)
-      head.rotation.x = .38*(1-awake)
-      head.rotation.y = calm ? 0 : awake*.42*Math.sin(time*2)
-      for (const eye of eyes) eye.scale.y = .004+awake*.016
+      animal.pose(time,awake,calm)
       const t = (time-throwAt)/.52
       ball.visible = !calm && t<1
       if (ball.visible) {
@@ -126,7 +105,8 @@ export function playful(scene: T.Scene, camera: T.PerspectiveCamera, calm: boole
     },
     dispose() {
       root.removeFromParent()
-      for (const m of [sphere,ear,fur,black,white,...vapour.map(v=>v.mat)]) m.dispose()
+      animal.dispose()
+      for (const m of [sphere,white,...vapour.map(v=>v.mat)]) m.dispose()
     },
   }
 }
