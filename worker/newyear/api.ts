@@ -124,7 +124,7 @@ async function sendGift(request: Request, env: Env, id: string): Promise<Respons
        AND (SELECT COUNT(*) FROM gifts WHERE town_id = t.id AND (kind = 'capsule') = (?3 = 'capsule') AND friend = ?7) < ?11
      RETURNING id`,
   )
-    .bind(randomId(12), id, gift.kind, JSON.stringify(gift.style), from, message, mark, now, deadline, room.all, room.each)
+    .bind(randomId(12), id, gift.kind, JSON.stringify(body.showSender === true ? { ...gift.style, showSender: true } : gift.style), from, message, mark, now, deadline, room.all, room.each)
     .first()
   if (!row) {
     if (taken.length) await refund(env, taken)
@@ -159,6 +159,10 @@ async function changeTown(request: Request, env: Env, id: string): Promise<Respo
   await requireOwner(request, env, id)
   const body = await readBody(request)
   const changes: D1PreparedStatement[] = []
+  if ('name' in body) {
+    const name = readPlain(body.name, TOWN_LIMITS.name, 'gardenName')
+    changes.push(env.DB.prepare('UPDATE towns SET name = ? WHERE id = ?').bind(name, id))
+  }
   if ('closed' in body) {
     if (typeof body.closed !== 'boolean') throw new Problem(400, 'sayClosed', 'bad_request')
     changes.push(env.DB.prepare('UPDATE towns SET closed = ? WHERE id = ?').bind(body.closed ? 1 : 0, id))

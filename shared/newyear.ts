@@ -14,7 +14,16 @@ export const TOWN_LOOKS = {
   sky: ['clear', 'moon', 'aurora', 'snowfall', 'ember'],
 } as const
 export type TownLookKey = keyof typeof TOWN_LOOKS
-export type TownLook = { [K in TownLookKey]: (typeof TOWN_LOOKS)[K][number] }
+export type TownDetails = {
+  time?: 'dusk' | 'late'
+  snow?: 'none' | 'light' | 'heavy'
+  walls?: 'rose' | 'jade' | 'blue'
+  bulbs?: 'festive' | 'ice'
+  paper?: Paper
+  spark?: Spark
+  shape?: FireworkStyle['shape']
+}
+export type TownLook = TownDetails & { [K in TownLookKey]: (typeof TOWN_LOOKS)[K][number] }
 export const DEFAULT_TOWN: TownLook = {
   houses: 'cottage', tower: 'stone', trees: 'fir', bowl: 'cobalt', paint: 'flakes', visitor: 'fox', extra: 'rink', sky: 'clear',
 }
@@ -100,6 +109,7 @@ export type TownView = {
   /** Visitors need the codes. The link alone isn't enough. */
   locked: boolean
   counts: Counts
+  senders?: { kind: GiftKind; from: string }[]
   isOwner: boolean
   /** How many more this browser may send. For the owner only `capsules` can be above 0. Closed, full or too late is 0. */
   left: { sky: number; capsules: number }

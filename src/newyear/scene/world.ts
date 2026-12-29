@@ -42,10 +42,11 @@ export function buildTown(first: TownLook, quality: Quality, firstName?: string,
       glaze.emissive.set('#ffffff')
       glaze.emissiveIntensity = 0.12
     }, after: 4 },
-    { key: (l) => l.houses, after: 1, build: function* (k, l) { street = yield* buildHouses(k, l.houses) } },
+    { key: (l) => l.houses + (l.walls ?? ''), after: 1, build: function* (k, l) { street = yield* buildHouses(k, l.houses, l.walls) } },
     {
       key: (l) => l.tower, after: 2,
       build: (k, l) => {
+        k.group.userData.action = 'bell'
         tower = buildTower(k, l.tower)
         tower.setClock(left)
         return tower
@@ -55,7 +56,7 @@ export function buildTown(first: TownLook, quality: Quality, firstName?: string,
       key: (l, s) => `${l.houses} ${l.tower} ${l.extra} ${l.trees === 'lights'} ${s}`, after: 3,
       build: (k, l, s) => buildGround(k, l.extra, s, [...LAMPLIGHT, ...street.lights, ...tower!.lights, ...(l.trees === 'lights' ? TREELIGHT : [])]),
     },
-    { key: (l) => `${l.houses} ${l.tower}`, build: (k) => buildStrings(k, tower!.hook, street.hooks) },
+    { key: (l) => `${l.houses} ${l.tower} ${l.bulbs}`, build: (k, l) => buildStrings(k, tower!.hook, street.hooks, l.bulbs) },
     { key: () => 'lamps', build: buildLamps },
     { key: (l) => `${l.trees} ${l.houses}`, build: (k, l) => buildTrees(k, l.trees, street.lights) },
     { key: (l) => l.visitor, build: (k, l) => buildTownVisitor(k, l.visitor) },

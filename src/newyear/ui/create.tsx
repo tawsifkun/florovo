@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { SITE } from '../../../shared/garden'
-import { DEFAULT_TOWN, TOWN_LIMITS, TOWN_LOOKS, type TownLook, type TownLookKey } from '../../../shared/newyear'
+import { DEFAULT_TOWN, TOWN_LIMITS, TOWN_LOOKS, type TownLook, type TownLookKey, FIREWORK_SHAPES, SPARKS, PAPERS, type TownDetails } from '../../../shared/newyear'
 import { cleanText } from '../../../shared/rules'
 import { messageOf } from '../../api'
 import { lang, t } from '../../lang'
@@ -80,12 +80,45 @@ function shuffled(before: TownLook): TownLook {
 export function LookTabs({ look, onChange }: { look: TownLook; onChange: (look: TownLook) => void }) {
   const [tab, setTab] = useState<Tab>('houses')
   return (
+    <>
     <Tabs label={w.townParts} tabs={TABS.map((value) => ({ value, label: w.parts[value] }))} value={tab} onChange={setTab}>
       <div class="tall">
         <Options key={tab} tab={tab} look={look} onChange={(part) => onChange({ ...look, ...part })} />
       </div>
     </Tabs>
+    <Details look={look} onChange={onChange} />
+    </>
   )
+}
+
+function Details({ look, onChange }: { look: TownLook; onChange: (look: TownLook) => void }) {
+  const labels = {
+    en: ['More colours & weather', 'Default', 'Light', 'Dusk', 'Late night', 'Snow', 'Off', 'Light snow', 'Heavy snow', 'Houses', 'Rose', 'Mint', 'Blue', 'String lights', 'Festive', 'Ice', 'Lanterns', 'Fireworks', 'Gift defaults · friends can change them'],
+    es: ['Colores y clima', 'Normal', 'Luz', 'Atardecer', 'Noche', 'Nieve', 'Sin nieve', 'Suave', 'Intensa', 'Casas', 'Rosa', 'Menta', 'Azul', 'Luces', 'Fiesta', 'Hielo', 'Faroles', 'Fuegos', 'Sugerencias para tus amigos'],
+    pt: ['Cores e clima', 'Padrão', 'Luz', 'Entardecer', 'Noite', 'Neve', 'Sem neve', 'Leve', 'Forte', 'Casas', 'Rosa', 'Menta', 'Azul', 'Luzes', 'Festa', 'Gelo', 'Lanternas', 'Fogos', 'Sugestões para seus amigos'],
+  }[lang]
+  const option = (key: keyof TownDetails, title: string, list: readonly string[], names: readonly string[]) =>
+    <label>{title}<select value={look[key] ?? ''} onChange={e => {
+      const next = { ...look }, value = e.currentTarget.value
+      if (!value) delete next[key]
+      else Object.assign(next, { [key]: value })
+      onChange(next)
+    }}>
+      <option value="">{labels[1]}</option>
+      {list.map((v, i) => <option key={v} value={v}>{names[i]}</option>)}
+    </select></label>
+  return <details class="town-more"><summary>{labels[0]}</summary>
+    <div>
+      {option('time', labels[2]!, ['dusk','late'], labels.slice(3))}
+      {option('snow', labels[5]!, ['none','light','heavy'], labels.slice(6))}
+      {option('walls', labels[9]!, ['rose','jade','blue'], labels.slice(10))}
+      {option('bulbs', labels[13]!, ['festive','ice'], labels.slice(14))}
+      <small>{labels[18]}</small>
+      {option('paper', labels[16]!, Object.keys(PAPERS), Object.keys(PAPERS).map(k => w.papers[k as keyof typeof PAPERS]))}
+      {option('spark', labels[17]!, Object.keys(SPARKS), Object.keys(SPARKS).map(k => w.sparks[k as keyof typeof SPARKS]))}
+      {option('shape', w.shape, FIREWORK_SHAPES, FIREWORK_SHAPES.map(k => w.shapes[k]))}
+    </div>
+  </details>
 }
 
 /** The value once it has stopped changing for a moment. */

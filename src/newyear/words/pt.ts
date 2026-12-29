@@ -72,6 +72,7 @@ const pt: TownWords = {
   remindCapsules: (name) => `Desenterrar as previsões na cidadezinha de ${name}`,
   remindCapsulesBody: 'Elas foram enterradas no Ano-Novo e já podem ser abertas hoje.',
 
+  shareTown: 'Compartilhar',
   skyTitle: 'Fogos',
   skyAccent: 'à meia-noite',
   skyIntro: 'Compartilhe sua cidadezinha. Cada fogo de artifício revela o desejo de um amigo.',
@@ -207,7 +208,7 @@ const pt: TownWords = {
   ownCapsuleBody: `Escreva uma previsão para você. Ela fica enterrada até ${CAPSULES_OPEN}, e não vale espiar.`,
   writeWish: 'Escreva seu desejo',
   yourWish: 'Seu desejo',
-  wishHint: (name) => `${name} vai ver seu nome e seu desejo à meia-noite, não antes.`,
+  wishHint: (_name: string) => "Só o dono vê seu nome agora. Seu desejo abre à meia-noite.",
   writePrediction: 'Escreva sua previsão',
   yourPrediction: 'Sua previsão',
   predictionHint: (name) => `${name} vai poder abrir em ${CAPSULES_OPEN}.`,
@@ -286,7 +287,7 @@ const pt: TownWords = {
     helpStart:
       'Você faz uma cidadezinha e compartilha o link. Seus amigos mandam fogos, cada um com um desejo dentro. À meia-noite do Ano-Novo eles sobem um por um, e você lê cada desejo quando ele se abre.',
     help: [
-      ['Quem pode ler os desejos?', 'Só a pessoa dona da cidadezinha, e só depois da meia-noite. Até lá, ela só vê quantos são. Qualquer outra pessoa que assista ao show vê os fogos sem nomes nem palavras.'],
+      ['Quem pode ler os desejos?', 'Só a pessoa dona da cidadezinha, e só depois da meia-noite. Só o dono vê seu nome agora. Qualquer outra pessoa que assista ao show vê os fogos sem nomes nem palavras.'],
       ['Quando é a meia-noite?', 'No momento em que começa o dia 1º de janeiro de 2027 onde mora a pessoa dona da cidadezinha. Isso é definido na criação e não dá para mudar.'],
       ['O que eu faço à meia-noite?', 'Abra a página da sua cidadezinha um pouco antes e deixe aberta. O show começa sozinho. Se você se atrasar, ele espera, e dá para ver de novo quantas vezes quiser.'],
       ['Como eu gravo?', 'Comece a gravar a tela do celular e toque em “Começar o show”. Os botões só aparecem se você tocar na tela, então no vídeo ficam o céu, a cidadezinha e os desejos, mais nada.'],
@@ -295,8 +296,8 @@ const pt: TownWords = {
       ['Posso mudar minha cidadezinha depois?', 'Sim, quantas vezes quiser, em “Editar cidadezinha” na página dela. O que seus amigos mandaram fica a salvo.'],
       ['A tela pisca?', 'Nunca mais de três vezes por segundo. Se o seu celular ou computador estiver configurado para reduzir movimentos, cada fogo de artifício se abre suavemente no lugar e nada mais se mexe.'],
   ['Como entro na minha cidade?', 'Abra Meu código de acesso no aparelho original. No outro, escolha Entrar na minha cidade e cole o código. Não compartilhe.'],
-  ['Como convido amigos?', 'Compartilhar o story copia o link público. Se a cidade estiver trancada, procure os códigos de visita em Opções.'],
-      ['Como coloco no Instagram?', 'Na página da sua cidadezinha, toque em “Compartilhar no meu story”. Você recebe uma imagem para postar e o seu link para colar na figurinha de link. Nada é postado por você.'],
+  ['Como convido amigos?', 'Toque em Compartilhar para enviar o link público. Se a cidade estiver trancada, procure os códigos de visita em Opções.'],
+      ['Como coloco no Instagram?', 'Toque em “Compartilhar” e envie o link ou cole em uma figurinha de link.'],
       ['Preciso de uma conta?', 'Sem cadastro nem anúncios. Contamos as ações por país aproximado. Os totais diários não incluem nomes nem endereços IP.'],
       ['Quanto tempo dura uma cidadezinha?', `Cada cidadezinha e tudo o que há nela são apagados ${TOWN_LIMITS.keepDays} dias depois da meia-noite. Se houver uma previsão enterrada, ela fica até ${TOWN_LIMITS.keepDays} dias depois de ${CAPSULES_OPEN}. Você pode apagar a sua antes.`],
       ['E se alguém escrever algo maldoso?', 'Escolha “Tirar este desejo” embaixo dele e ele some para sempre. Você também pode parar de receber quando quiser.'],

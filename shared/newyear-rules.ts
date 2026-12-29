@@ -29,6 +29,14 @@ export function parseTownLook(value: unknown): TownLook | null {
     if (!choice) return null
     look[key] = choice
   }
+  const options = { time: ['dusk', 'late'], snow: ['none', 'light', 'heavy'], walls: ['rose', 'jade', 'blue'],
+    bulbs: ['festive', 'ice'], paper: Object.keys(PAPERS), spark: Object.keys(SPARKS), shape: FIREWORK_SHAPES }
+  for (const [key, list] of Object.entries(options)) {
+    if (!(key in given)) continue
+    const value = oneOf(list, given[key])
+    if (!value) return null
+    Object.assign(look, { [key]: value })
+  }
   return look as TownLook
 }
 

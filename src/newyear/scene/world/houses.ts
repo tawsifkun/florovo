@@ -596,7 +596,7 @@ export function stand(y: Yard, at: Vec, yaw: number, size: number, bend: (p: Ben
   return { solid: settle(merge(y.solid)), snow: settle(merge(y.snow)), rough: settle(merge(y.rough)), smoke: y.smoke.map(point), hook: point(y.hook), panes: y.panes.map((p) => p.g), point }
 }
 
-export function* buildHouses(kit: Kit, style: TownLook['houses']): Slowly<Street> {
+export function* buildHouses(kit: Kit, style: TownLook['houses'], tint?: TownLook['walls']): Slowly<Street> {
   const street: Street = { lights: [], hooks: [] }, all: (Pane & { seen: boolean })[] = [], smoke: Vec[] = [], yards: ReturnType<typeof stand>[] = []
   for (const [i, h] of HOUSES.entries()) {
     const y = new Yard(i, kit.high), turn = STYLES[style](y)
@@ -630,6 +630,11 @@ export function* buildHouses(kit: Kit, style: TownLook['houses']): Slowly<Street
   // Those in front come first, so what they hide is never painted.
   const shone: Geo[] = []
   for (const y of yards.map((y, i) => ({ y, z: HOUSES[i]!.z })).sort((a, b) => b.z - a.z).map((one) => one.y)) {
+    if (tint) {
+      const rgb = { rose: [1.4, .6, .72], jade: [.56, 1.32, 1.04], blue: [.58, .88, 1.6] }[tint]!
+      const colors = y.solid.getAttribute('color')
+      for (let i = 0; i < colors.count; i++) colors.setXYZ(i, colors.getX(i)*rgb[0]!, colors.getY(i)*rgb[1]!, colors.getZ(i)*rgb[2]!)
+    }
     shone.push(shine(y.solid, 0, near), shine(y.snow, 1, near))
     yield
   }

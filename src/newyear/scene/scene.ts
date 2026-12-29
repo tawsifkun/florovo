@@ -1,3 +1,4 @@
+import { playful } from './playful'
 import * as THREE from 'three'
 import type { Counts, FireworkStyle, GiftKind, GiftStyle, TownLook } from '../../../shared/newyear'
 import { disposeEggs, makeEgg } from '../../scene/egg'
@@ -111,6 +112,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   const sky = createSky(high)
   const snowfall = createSnowfall(high, calm)
   const puffs = createPuffs(high)
+  const fun = playful(scene, camera, calm, puffs)
   const fireworks = createFireworks(quality, calm)
   const pool = poolTexture()
   const shadeMat = new THREE.MeshBasicMaterial({ map: pool, color: '#040818', transparent: true, depthWrite: false, toneMapped: false })
@@ -222,7 +224,9 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       : Math.min((fh - sky) / FRAME_H, fw / FRAME_W)
     everyday.x = v.left + fw / 2
     const middle = v.top + fh / 2, low = v.top + fh - ((close ? 5.05 : FRAME_H) * everyday.unit) / 2
-    everyday.y = close ? low : middle + (low - middle) * Math.min(1, space)
+    // Ease toward the centre as the eye button clears the control insets.
+    const controls = Math.min(1, Math.max(0, (v.top + v.bottom + v.left + v.right) / 80))
+    everyday.y = middle + (low - middle) * controls * (close ? 1 : Math.min(1, space))
     // The show: words underneath, the town low, and the rest is sky.
     const words = h * (w < h ? 0.22 : 0.212)
     onStage.unit = Math.min(w / 6.9, h * (w < h ? 0.061 : 0.082))
@@ -291,8 +295,10 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   type Lit = { key: THREE.Color; above: THREE.Color; below: THREE.Color; power: number; fill: number; env: number; shade: number; snow: number }
   const lit: Lit = { key: new THREE.Color(), above: new THREE.Color(), below: new THREE.Color(), power: 0, fill: 0, env: 0, shade: 0, snow: 0.3 }
   let night: Night = LIGHT.clear
-  function applyNight(name: TownLook['sky']) {
-    night = LIGHT[name]
+  function applyNight(name: TownLook['sky'], time: TownLook['time']) {
+    night = { ...LIGHT[name] }
+    if (time === 'dusk') Object.assign(night, { key: '#ffcc9c', above: '#ffb798', below: '#97506f', fill: .87, from: [-6, 4, 4] })
+    if (time === 'late') Object.assign(night, { key: '#b2caff', above: '#677ac8', below: '#28325b', fill: .42, power: 1.12 })
     aims.key.set(night.key)
     aims.above.set(night.above)
     aims.below.set(night.below)
@@ -369,8 +375,9 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     if (fresh) fireworks.clear()
     // A new choice opens at once. Afterwards it goes up again and again like the real thing.
     const rise = calm ? 0 : 780
-    if (fresh || calm) fireworks.open(chosen.style, spot, size)
-    else fireworks.launch({ style: chosen.style, from: behind(0.5 * Math.sin(now), lift), to: spot, rise, size })
+    const onOpen = () => playNight('boom', { gain: .52 })
+    if (fresh || calm) { fireworks.open(chosen.style, spot, size); onOpen() }
+    else fireworks.launch({ style: chosen.style, from: behind(0.5 * Math.sin(now), lift), to: spot, rise, size, onOpen })
     lastOpen = now + (fresh ? 0 : rise)
     fuse = lastOpen + AGAIN - (calm ? 0 : 780)
     fresh = false
@@ -399,7 +406,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     const size = overRoofs(side * (0.15 + Math.random() * (theirs ? 0.5 : 0.75)), share, spot)
     turn = theirs ? (turn + 1) % friends.length : (turn + 5) % AMBIENT.length
     const item = turn, style = (theirs ? friends : AMBIENT)[item]!, there = spot.clone()
-    const onOpen = () => { if (theirs && ambient) opened(item, 'gift', style, there, size) }
+    const onOpen = () => { if (ambient) playNight('boom', { gain: .45 }); if (theirs && ambient) opened(item, 'gift', style, there, size) }
     if (calm) {
       fireworks.open(style, spot, size)
       onOpen()
@@ -444,8 +451,12 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
     return Math.hypot(a!.x - b!.x, a!.y - b!.y)
   }
   const zoomTo = (z: number) => (aim.zoom = clamp(z, performing ? 0.7 : 0.42, 1.15))
+  let tapStart: { x: number; y: number } | null = null
+  let used = false
   const down = (e: PointerEvent) => {
     if (e.button) return
+    used = false
+    tapStart = fingers.size ? null : { x:e.clientX, y:e.clientY }
     canvas.setPointerCapture(e.pointerId)
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     touched = true
@@ -454,6 +465,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
   const move = (e: PointerEvent) => {
     const last = fingers.get(e.pointerId)
     if (!last) return
+    if (tapStart && Math.hypot(tapStart.x-e.clientX, tapStart.y-e.clientY)>7) tapStart = null
     const dx = e.clientX - last.x, dy = e.clientY - last.y
     last.x = e.clientX
     last.y = e.clientY
@@ -466,7 +478,17 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       aim.phi = clamp(aim.phi - dy * 0.005, 0.42, 1.42)
     }
   }
-  const up = (e: PointerEvent) => void fingers.delete(e.pointerId)
+  const up = (e: PointerEvent) => {
+    fingers.delete(e.pointerId)
+    used = !tapStart
+    if (tapStart && e.type === 'pointerup' && town && drawable && !performing && !chosen && !later) {
+      const box = canvas.getBoundingClientRect()
+      used = fun.tap(town, 2*(e.clientX-box.left)/box.width-1, 1-2*(e.clientY-box.top)/box.height,clock)
+    }
+    tapStart = null
+  }
+  const eat = (e: MouseEvent) => { if (used) e.stopImmediatePropagation() }
+  canvas.addEventListener('click', eat, true)
   const wheel = (e: WheelEvent) => {
     e.preventDefault()
     touched = true
@@ -570,12 +592,13 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       aloft = aloft.filter((one) => one.age < one.lasts)
     }
     if (!calm && !later) town?.tick(clock)
+    fun.step(clock,dt,drawable && !performing)
     const unit = (height * ratio) / (2 * tan)
     puffs.step(dt, unit)
     spill?.step(dt, unit)
     snowfall.step(paused ? 0 : dt, (width / 2 / frame.unit) * orbit.zoom, TARGET.y + (frame.y / frame.unit) * orbit.zoom, unit, edge)
     glideNight(calm ? 1 : 1 - Math.exp(-dt * 4))
-    snowfall.amount = lit.snow
+    snowfall.amount = look?.snow === 'none' ? 0 : look?.snow === 'heavy' ? 1 : look?.snow === 'light' ? .22 : lit.snow
     drawSky(width, height, ratio, frame, orbit, now)
     shine(fireworks.light, camera)
     // Nothing to see, and no shadow map to read, until the first town is built.
@@ -606,7 +629,7 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
 
   return {
     setLook(next, nextName) {
-      if (look?.sky !== next.sky) applyNight(next.sky)
+      if (look?.sky !== next.sky || look?.time !== next.time) applyNight(next.sky, next.time)
       look = { ...next }
       const signed = (nextName?.trim() ?? '') !== ''
       if (town) {
@@ -946,6 +969,8 @@ export function createTownScene(canvas: HTMLCanvasElement): TownScene {
       show?.dispose()
       putAway()
       for (const one of spare) one.dispose()
+      canvas.removeEventListener('click', eat, true)
+      fun.dispose()
       town?.dispose()
       waiting.dispose()
       fireworks.dispose()

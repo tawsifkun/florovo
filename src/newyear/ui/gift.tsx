@@ -50,7 +50,14 @@ type SendProps = {
 
 /** Choosing, writing and sending one gift. */
 export function SendGift({ view, step, ownerKey, refresh, update }: SendProps) {
-  const [draft, change] = useDraft<Draft>(`gift-${view.id}`, fresh())
+  const suggested = fresh()
+  if (view.look.shape) suggested.firework.shape = view.look.shape
+  if (view.look.spark) {
+    suggested.firework.main = view.look.spark
+    if (suggested.firework.second === view.look.spark) suggested.firework.second = view.look.spark === 'gold' ? 'ice' : 'gold'
+  }
+  if (view.look.paper) suggested.lantern.paper = view.look.paper
+  const [draft, change] = useDraft<Draft>(`gift-${view.id}`, suggested)
   const [error, setError] = useState('')
   const kind = step.split('-')[0] as GiftKind
   const writing = step.endsWith('-write')
@@ -72,6 +79,7 @@ export function SendGift({ view, step, ownerKey, refresh, update }: SendProps) {
         onSent={(next) => {
           change({ ...(kind === 'capsule' ? { prediction: '' } : { wish: '' }), ...(kind === 'firework' && { firework: anyFirework(draft.firework) }) })
           update(next)
+          if (ownerKey) void refresh()
           go(path, `${kind}-sent`, true)
         }}
       />

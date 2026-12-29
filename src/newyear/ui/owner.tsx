@@ -5,12 +5,11 @@ import { clearedAt } from '../../../shared/newyear-rules'
 import { messageOf } from '../../api'
 import { t } from '../../lang'
 import { Confirm, copyLabel, Primary, Quiet, Title, Trouble, useCopy } from '../../ui/bits'
-import { BinIcon, BrushIcon, CopyIcon, KeyIcon, LockIcon, OptionsIcon, RenewIcon, ShareIcon } from '../../ui/icons'
+import { BinIcon, BrushIcon, CopyIcon, KeyIcon, LockIcon, OptionsIcon, RenewIcon } from '../../ui/icons'
 import { go } from '../../ui/router'
 import { SupportButton, SupportNote } from '../../ui/support'
 import { townApi } from '../api'
 import { w } from '../lang'
-import { townLink } from '../links'
 import { planShow } from '../plan'
 import { needsTap, unlock } from '../sound'
 import { useStage } from '../stage'
@@ -21,7 +20,7 @@ import { Letters } from './letters'
 import { sealed, useStanding, useTheirSky } from './names'
 import { type Ending, playShow, useAwake, useMusic } from './show'
 import { Spring } from './spring'
-import { Story } from './story'
+import { ShareTown } from './town-tools'
 import type { TownProps } from './town'
 
 
@@ -30,14 +29,10 @@ const leaves = (view: TownProps['view']) => shortDate(clearedAt(view, view.count
 
 /** What an owner can do with their town at any time, and the paper of options that unfolds under it. */
 function useTownTools({ view, ownerKey, refresh }: TownProps) {
-  const { trouble } = useStage()
   const { id, counts, closed, locked } = view
   const path = `/newyear/t/${id}`
   const [guest, setGuest] = useState(false)
-  const link = townLink(id)
-  const share = useCopy(link)
   const [more, setMore] = useState(false)
-  const [story, setStory] = useState(false)
   const [changing, setChanging] = useState(false)
   const [error, setError] = useState('')
   const attempt = async (what: () => Promise<unknown>) => {
@@ -57,15 +52,7 @@ function useTownTools({ view, ownerKey, refresh }: TownProps) {
     })
 
   return {
-    trouble,
-    /** Sharing is the main thing to do. Without a picture to post, it's the link. */
-    main: trouble ? (
-      <Primary {...copyLabel(share.copied, t.toStory, <CopyIcon />)} onClick={() => void share.copy()} />
-    ) : (
-      <Primary icon={<ShareIcon />} onClick={() => setStory(true)}>
-        {t.toStory}
-      </Primary>
-    ),
+    main: <ShareTown id={id} />,
     edit: (
       <Quiet class="edit-town" icon={<BrushIcon />} onClick={() => go(path, 'edit')}>
         {w.editTown}
@@ -83,7 +70,6 @@ function useTownTools({ view, ownerKey, refresh }: TownProps) {
     ),
     status: (
       <>
-        {share.status}
         <Trouble>{error}</Trouble>
       </>
     ),
@@ -125,24 +111,21 @@ function useTownTools({ view, ownerKey, refresh }: TownProps) {
         />
       </div>
     ),
-    sheet: <>{guest && <GuestCodes view={view} ownerKey={ownerKey} close={() => setGuest(false)} />}{!trouble && <Story view={view} link={link} open={story} onClose={() => setStory(false)} />}</>,
+    sheet: guest && <GuestCodes view={view} ownerKey={ownerKey} close={() => setGuest(false)} />,
   }
 }
 
 /** Before midnight: how many have come, how long it is, and everything there is to do meanwhile. */
 export function Waiting(props: TownProps & { saved: boolean }) {
   const { view, clock, saved } = props
-  const { id, name, counts, closed, locked } = view
+  const { id, name, closed, locked } = view
   const tools = useTownTools(props)
   useStanding(name, sealed, 'sealed')
-  const notes = [saved && w.saved, closed && w.stopped, locked && t.onlyCodes, counts.capsule > 0 && w.sealed(counts.capsule)].filter(Boolean)
+  const notes = [saved && w.saved, closed && w.stopped, locked && t.onlyCodes].filter(Boolean)
   return (
     <div class="step town-front" key="waiting">
       <Title>{w.townOf(name)}</Title>
       <div>
-        <p role="status" class="strong">
-          {w.phoneWaiting(counts)}
-        </p>
         {notes.length > 0 && <p>{notes.join(' ')}</p>}
       </div>
       <Countdown until={view.opensAt} clock={clock} />

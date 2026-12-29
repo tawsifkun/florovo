@@ -1,6 +1,7 @@
+import { TownTools } from './town-tools'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { SITE } from '../../../shared/garden'
-import { type Counts, DEFAULT_TOWN, type Gift, type TownLook, type TownView } from '../../../shared/newyear'
+import { type Counts, TOWN_LIMITS, DEFAULT_TOWN, type Gift, type TownLook, type TownView } from '../../../shared/newyear'
 import { ApiError, messageOf } from '../../api'
 import { lang, t } from '../../lang'
 import { play } from '../../sound'
@@ -262,11 +263,13 @@ export function Town({ id, step }: { id: string; step: string }) {
     )
   }
 
+  const summary = <TownTools view={view} />
   const { key, badLink } = loaded
   const again = () => refresh(true)
   if (!view.isOwner || !key) {
     return (
       <>
+        {summary}
         {badLink && <Trouble>{w.badLink}</Trouble>}
         <Friend key={id} view={view} step={step} clock={clock} soon={soon} seen={seen} refresh={again} update={update} onWatched={ended} />
       </>
@@ -278,19 +281,21 @@ export function Town({ id, step }: { id: string; step: string }) {
     try {
       await townApi.removeGift(id, gift.id, key)
       const without = (all?: Gift[]) => all?.filter((one) => one.id !== gift.id)
+      void again()
       update({ gifts: without(view.gifts), capsules: without(view.capsules), counts: { ...view.counts, [gift.kind]: Math.max(0, view.counts[gift.kind] - 1) } })
       return ''
     } catch (problem) {
       return messageOf(problem)
     }
   }
-  if (editing) return <Edit {...owner} look={trial ?? view.look} onChange={setTrial} />
+  if (editing) return <>{summary}<Edit {...owner} look={trial ?? view.look} onChange={setTrial} /></>
   const codes = step === 'codes' && <OwnerCodes view={view} ownerKey={key} />
-  if (step === 'capsule-sent') return <OwnSent view={view} />
-  if (step.startsWith('capsule') && view.left.capsules > 0) return <SendGift view={view} step={step} ownerKey={key} refresh={again} update={update} />
-  if (!view.open && soon) return <Soon {...owner} />
+  if (step === 'capsule-sent') return <>{summary}<OwnSent view={view} /></>
+  if (step.startsWith('capsule') && view.left.capsules > 0) return <>{summary}<SendGift view={view} step={step} ownerKey={key} refresh={again} update={update} /></>
+  if (!view.open && soon) return <>{summary}<Soon {...owner} /></>
   return (
     <>
+      {summary}
       {!view.open ? (
         <Waiting {...owner} saved={step === 'saved'} />
       ) : digging && view.capsules ? (
@@ -323,16 +328,18 @@ function Failed({ error, retry }: { error: ApiError; retry: () => void }) {
   )
 }
 
-/** Changes how a town looks. Its gifts, name, link and codes all stay. */
+/** Renaming the sign keeps the same URL and owner credentials. */
 function Edit({ view, ownerKey, look, onChange, refresh }: TownProps & { look: TownLook; onChange: (look: TownLook) => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [sign, setSign] = useState(view.name)
   const path = `/newyear/t/${view.id}`
   const save = async () => {
     setBusy(true)
     setError('')
     try {
-      await townApi.change(view.id, { look }, ownerKey)
+      await townApi.change(view.id, { look, name: sign.trim() }, ownerKey)
+      saveTown({ id: view.id, key: ownerKey, name: sign.trim() })
       await refresh()
       play('sent')
       go(path, 'saved', true)
@@ -344,6 +351,7 @@ function Edit({ view, ownerKey, look, onChange, refresh }: TownProps & { look: T
   return (
     <div class="step" key="edit">
       <Title>{w.editTitle}</Title>
+      <label class="town-sign">{t.yourName}<input maxLength={TOWN_LIMITS.name} value={sign} onInput={e => setSign(e.currentTarget.value)} /></label>
       <LookTabs look={look} onChange={onChange} />
       <Trouble>{error}</Trouble>
       <div class="row">

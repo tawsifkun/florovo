@@ -35,7 +35,7 @@ const papers: Record<Paper, string> = { cream: 'Cream', amber: 'Amber', coral: '
 const cases: Record<CapsuleStyle['case'], string> = { tin: 'Biscuit tin', jar: 'Jar', chest: 'Chest', egg: 'Egg' }
 
 const help: [question: string, answer: string][] = [
-  ['Who can read the wishes?', 'Only the person whose town it is, and only after midnight. Until then all they can see is how many there are. Anyone else who watches the show sees the fireworks without names or words.'],
+  ['Who can read the wishes?', 'Only the person whose town it is, and only after midnight. Only the owner sees your name now. Anyone else who watches the show sees the fireworks without names or words.'],
   ['When is midnight?', 'The moment January 1, 2027 begins where the town’s owner lives. It’s set when the town is made and can’t be moved.'],
   ['What do I do at midnight?', 'Open your town’s page a little before and leave it open. The show starts by itself. If you’re late it waits for you, and you can watch it again as often as you like.'],
   ['How do I film it?', 'Start your phone’s screen recording, then press “Start the show”. The buttons stay hidden unless you touch the screen, so only the sky, the town and the wishes are in the picture.'],
@@ -44,8 +44,8 @@ const help: [question: string, answer: string][] = [
   ['Can I change my town later?', 'Yes, as often as you like, with “Edit town” on its page. What your friends sent stays safe.'],
   ['Will it flash?', 'Never more than three times in a second. If your phone or computer is set to reduce motion, each firework opens softly in place and nothing else moves.'],
   ['How do I log in?', 'Open My access code on your original device. Choose Log in to my town on the other device and paste it. Never share this code.'],
-  ['How do I invite friends?', 'Share your story to copy the public link. For locked towns, find visitor codes in Options. These only let friends visit.'],
-  ['How do I put it on Instagram?', 'On your town’s page, tap “Share to my story”. You get a picture to post and your link to paste into a Link sticker. Nothing is posted for you.'],
+  ['How do I invite friends?', 'Tap Share for your public visitor link. For locked towns, find visitor codes in Options. These only let friends visit.'],
+  ['How do I put it on Instagram?', 'Tap “Share” to send the visitor link or paste it into a Link sticker.'],
   ['Do I need an account?', 'No sign-up or ads. We count actions by approximate country. These daily totals contain no names or IP addresses.'],
   ['How long does a town last?', `Each town and everything in it is deleted ${TOWN_LIMITS.keepDays} days after midnight. If a prediction is buried there, it stays until ${TOWN_LIMITS.keepDays} days after ${CAPSULES_OPEN}. You can delete yours sooner.`],
   ['What if someone writes something unkind?', 'Choose “Remove this wish” under it and it’s deleted for good. You can also stop new ones whenever you like.'],
@@ -100,6 +100,7 @@ const en = {
 
   // Front page
   /** The name of the site stands in front of it, in the browser's tab. */
+  shareTown: 'Share',
   skyTitle: 'Fireworks',
   skyAccent: 'at midnight',
   skyIntro: 'Share your town. Each firework reveals a wish from a friend.',
@@ -248,10 +249,10 @@ const en = {
   ownCapsuleBody: `Write yourself a prediction. It stays buried until ${CAPSULES_OPEN}, and you can’t peek.`,
   writeWish: 'Write your wish',
   yourWish: 'Your wish',
-  wishHint: (name: string) => `${name} sees your name and wish at midnight, not before.`,
+  wishHint: (_name: string) => "Only the owner sees your name now. Your wish opens at midnight.",
   writePrediction: 'Write your prediction',
   yourPrediction: 'Your prediction',
-  predictionHint: (name: string) => `${name} can open it on ${CAPSULES_OPEN}.`,
+  predictionHint: (name: string) => `Only the owner sees your name now. ${name} can open it on ${CAPSULES_OPEN}.`,
   noName: 'Add your name so they know who it’s from.',
   noWish: 'Write a wish to go inside.',
   noPrediction: 'Write a prediction to go inside.',

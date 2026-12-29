@@ -224,7 +224,8 @@ bulbs.material = (kit: Kit) => kit.paints.get('bulbs', () => {
 
 const BULBS = ['#ffb84d', '#ffd98a', '#ff9a5c', '#ffe6b8'].map(hex)
 /** Bulbs on a wire from the tower to the houses nearest the middle, and across to a lamppost. */
-export function buildStrings(kit: Kit, tower: Vec, hooks: readonly Vec[]) {
+export function buildStrings(kit: Kit, tower: Vec, hooks: readonly Vec[], theme?: 'ice' | 'festive') {
+  const lights = theme === 'ice' ? ['#79eaff','#b2bcff','#f0ffff','#69cfff'].map(hex) : theme === 'festive' ? ['#ff4960','#69ffb5','#ffc35a','#cf8bff'].map(hex) : BULBS
   const wires: Geo[] = [], lamps: Geo[] = [], halos: Halo[] = []
   const post = (i: number): Vec => [LAMPS[i]!.x, snowAt(LAMPS[i]!.x, LAMPS[i]!.z) + HEAD + 0.15, LAMPS[i]!.z]
   const runs: [Vec, Vec, number][] = [[tower, hooks[4]!, 0.2], [tower, hooks[5]!, 0.2], [hooks[4]!, post(1), 0.14], [post(1), post(0), 0.13]]
@@ -233,7 +234,7 @@ export function buildStrings(kit: Kit, tower: Vec, hooks: readonly Vec[]) {
     wires.push(paint(tube(Array.from({ length: 7 }, (_, i) => on(i / 6)), () => 0.0045, 12, 3), '#2b3152'))
     const n = Math.round(dist(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.135)
     for (let i = 0; i < n; i++) {
-      const p = on((i + 0.5) / n), c = BULBS[(i + r) % 4]!
+      const p = on((i + 0.5) / n), c = lights[(i + r) % 4]!
       const beat = 0.1 + ((i * 0.37 + r * 0.21) % 0.9)
       p[1] -= 0.022
       lamps.push(bulbs(paint(ball(1, 0.017, p, [1, 1.25, 1]), c), beat))

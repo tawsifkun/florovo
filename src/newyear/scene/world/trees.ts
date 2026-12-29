@@ -17,11 +17,14 @@ const spots = (): Spot[] => TREES.map((t, i) => ({ ...t, y: snowAt(t.x, t.z), i,
 export const TREELIGHT: readonly Light[] = spots().map((s) => ({ at: [s.x, s.y + 0.2, s.z], power: 1.5, order: ALWAYS }))
 
 export function buildTrees(kit: Kit, style: TownLook['trees'], lights: readonly Light[]) {
-  const grown = spots().map((s) => ({ s, ...{ fir, lights: fir, birch, berry }[style](s, kit.high) })), halos: Halo[] = [], lamps: Geo[] = []
+  const grown = spots().map((s) => ({ s, ...{ fir, lights: fir, birch, berry }[style](s, kit.high) })), halos: Halo[] = []
+  const garlands = new Map<number, Geo[]>()
   let near: readonly Light[] = [...LAMPLIGHT, ...lights]
   if (style === 'lights') {
     const tones = ['#ffb84d', '#ff6a4a', '#ffd98a', '#6fc3ff', '#ffa14d', '#8fe08a', '#ffe6b8', '#ff86a8'].map(hex), own: Light[] = []
     for (const { s, tips } of grown) {
+      const lamps: Geo[] = []
+      garlands.set(s.i, lamps)
       tips.forEach((p, k) => {
         const c = tones[(k * 5 + s.i * 3) % 8]!, beat = 0.1 + ((k * 0.618 + s.i * 0.27) % 0.9)
         lamps.push(bulbs(paint(ball(1, 0.0165 * (0.8 + s.size * 0.25), p, [1, 1.25, 1]), c), beat))
@@ -37,15 +40,31 @@ export function buildTrees(kit: Kit, style: TownLook['trees'], lights: readonly 
     }
     near = [...near, ...own]
   }
-  const parts = grown.flatMap((g) => [shine(merge(g.solid), 0, near), shine(merge(g.snow), 1, near)])
-  const rough = merge(grown.flatMap((g) => g.rough)), limbs = grown.flatMap((g) => g.limbs), shade = limbs.length ? merge(limbs) : rough.clone()
-  kit.ghost(rough, kit.blockers)
-  // A fir's shadow is a plain cone, a bare tree's only its stems and limbs.
-  kit.mesh(merge(parts), stuff(kit), { coarse: shine(paint(shade, '#fff'), 0) })
-  if (lamps.length) {
-    kit.mesh(merge(lamps), bulbs.material(kit), { cast: false, receive: false })
-    buildHalos(kit, halos)
-  }
+  const trees = grown.map(g => {
+    const {x, y, z, i} = g.s
+    const pivot = new THREE.Group()
+    pivot.position.set(x, y, z)
+    pivot.userData.tree = i
+    kit.group.add(pivot)
+    const rough = merge(g.rough)
+    kit.ghost(rough, kit.blockers)
+    const shade = g.limbs.length ? merge(g.limbs) : rough.clone()
+    const parts = [shine(merge(g.solid), 0, near), shine(merge(g.snow), 1, near)]
+    const trunk = kit.mesh(merge(parts), stuff(kit), { parent: pivot, coarse: shine(paint(shade, '#fff'), 0) })
+    trunk.position.set(-x, -y, -z)
+    const lights = garlands.get(i)
+    if (lights?.length) kit.mesh(merge(lights), bulbs.material(kit), { parent: pivot, cast:false, receive:false }).position.copy(trunk.position)
+    return pivot
+  })
+  if (halos.length) buildHalos(kit, halos)
+  return { tick(time: number) {
+    for (const [i, tree] of trees.entries()) {
+      const age = time - (tree.userData.shaken ?? -10)
+      const breeze = .012 * Math.sin(time * 1.75 + i * 1.2) + .008 * Math.sin(time * .87 + i)
+      tree.rotation.z = breeze + (age < 1 ? .17 * Math.sin(age * 29) * Math.exp(-age * 4) : 0)
+    }
+  } }
+
 }
 
 const cone = (s: Spot, r: number, from: number, to: number, top = 0.01): Geo => {

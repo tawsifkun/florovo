@@ -74,7 +74,7 @@ describe('the New Year words', () => {
 
   test('buttons that the help speaks of are called that', () => {
     for (const [words, shared] of [[en, sharedEn], [es, sharedEs], [pt, sharedPt]] as const) {
-      const buttons = new Set([words.startShow, words.editTown, words.removeWish, shared.toStory, shared.codes])
+      const buttons = new Set([words.startShow, words.editTown, words.removeWish, words.shareTown, shared.codes])
       const named = [...JSON.stringify([words.instead.help, words.privateRefused]).matchAll(/“(.+?)”/g)].map((match) => match[1]!)
       assert.equal(new Set(named).size, buttons.size)
       for (const name of named) assert.ok(buttons.has(name), name)

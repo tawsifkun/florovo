@@ -685,3 +685,28 @@ h1.big .sky-title, .sky-intro { display: none; }
 @media (min-width: 900px) and (min-height: 560px) {
   .home-front .home-info { display: contents; }
 }
+
+.gift-line, .gift-line [role=status], .gift-line [role=status] > span, .browser-tip {
+  display:flex; align-items:center; flex-wrap:wrap; gap: .45rem .7rem;
+}
+.gift-line, .browser-tip { font-size:.86rem; justify-content:space-between; }
+.gift-line [role=status] > span { gap:.25rem; font-variant-numeric:tabular-nums; }
+.gift-line .icon { width:18px; height:18px; color:#ffda89; }
+.gift-line button { color:inherit; text-decoration:underline; text-underline-offset:3px; min-height:40px; }
+.phone .gift-line { justify-content:center; gap:0 .65rem; }
+.sender-roll { margin:12px 0; padding:0; }
+.sender-roll li { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #19325926; overflow-wrap:anywhere; }
+.browser-tip { background:#12294bde; padding:10px 12px; border-radius:16px; }
+.browser-tip > span { flex:1 1 150px; }
+.browser-tip .quiet { padding:8px 12px; min-height:42px; font-size:.86rem; }
+.public-link { width:100%; display:grid; min-width:0; gap:5px; font-size:.88rem; }
+.public-link input { width:100%; min-width:0; font-size:16px; }
+.town-more, .town-sign { width:100%; font-size:.9rem; }
+.town-sign input { width:100%; font-size:16px; padding:8px 12px; }
+.town-more summary { cursor:pointer; text-decoration:underline; text-underline-offset:4px; padding-block:10px; pointer-events:auto; }
+.town-more > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.town-more small { grid-column:1/-1; }
+.town-more select { position:static; display:block; opacity:1; width:100%; min-height:44px; margin-top:3px; font:inherit; font-size:16px; background:#192f57; color:white; border:1px solid #ffffff66; border-radius:12px; padding:5px; pointer-events:auto; }
+.view-eye { position:fixed; z-index:3; top:calc(82px + env(safe-area-inset-top,0px)); right:var(--gutter); background:#152d54ca; color:#fff; border:1px solid #ffffff61; }
+@media(max-width:899px){ .view-eye { top:calc(59px + env(safe-area-inset-top,0px)); right:12px; } }
+.view-eye.restore:not(:focus-visible) { opacity:0; }

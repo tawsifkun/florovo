@@ -8,7 +8,7 @@ const files = import.meta.glob<string>('./sounds/*.m4a', { query: '?url', import
 
 /** How loud each one is played. The files are all about as loud as they can be; this is the mix. */
 const LOUD = {
-  whistle: 0.3, boom: 1, boomFar: 0.36, crackle: 0.8, glitter: 0.4, bell: 0.85, tick: 0.7, lift: 0.36, plant: 0.8, dig: 0.63, cheer: 0.28, send: 0.5,
+  whistle: 0.3, boom: 1, boomFar: 0.36, crackle: 0.8, glitter: 0.4, bell: 0.85, tick: 0.7, lift: 0.36, plant: 1, dig: 0.63, cheer: 0.28, send: 0.8,
 }
 export type NightSound = keyof typeof LOUD
 const MUSIC = 0.4
@@ -33,7 +33,7 @@ function load(name: string, channels: number, rate: number): Promise<void> {
   const going = loading.get(name) ?? fetch(url)
     .then((answer) => answer.arrayBuffer())
     // Decoding needs no permission; playing does.
-    .then((data) => new OfflineAudioContext(channels, 1, rate).decodeAudioData(data))
+    .then((data) => (audio() ?? new OfflineAudioContext(channels, 1, rate)).decodeAudioData(data))
     .then((buffer) => void ready.set(name, buffer))
     // Midnight without sound is still midnight. The next call tries again.
     .catch(() => void loading.delete(name))
@@ -43,7 +43,7 @@ function load(name: string, channels: number, rate: number): Promise<void> {
 /** Fetches the effects. Call it once the town is on screen. */
 export async function loadNightSounds() {
   asked.effects = true
-  if (!soundOn() || typeof OfflineAudioContext === 'undefined') return
+  if (!soundOn() || (!audio() && typeof OfflineAudioContext === 'undefined')) return
   await Promise.all(Object.keys(LOUD).flatMap((name) => TAKES[name as NightSound] ?? [name]).map((name) => load(name, 1, 44100)))
 }
 /** Fetches the music. Call it when a show is near. */
@@ -51,7 +51,7 @@ export async function loadMusic() {
   asked.music = true
   // Some browsers let a page they know play without a tap, so it is worth asking.
   wake()
-  if (!soundOn() || typeof OfflineAudioContext === 'undefined') return
+  if (!soundOn() || (!audio() && typeof OfflineAudioContext === 'undefined')) return
   // Kept at the rate it was made at: a third less memory than 48 kHz.
   await load('music', 2, 32000)
   follow()
@@ -70,7 +70,7 @@ export function nightBus(context: BaseAudioContext) {
   press.release.value = 0.22
   // Browsers turn a compressor's result up by themselves. This takes it back.
   const back = context.createGain()
-  back.gain.value = 0.58
+  back.gain.value = 0.77
   const music = context.createGain()
   // Untouched up to 0.6, then bending towards 0.92. The curve covers -2 to 2, hence the half before it.
   const half = context.createGain()
@@ -131,8 +131,16 @@ export function playNight(name: NightSound, { gain = 1, rate = 1, pan = 0, delay
   const takes = TAKES[name]
   // Never the same take twice running.
   if (takes) last = (last + 1 + Math.floor(Math.random() * (takes.length - 1))) % takes.length
-  const buffer = ready.get(takes ? takes[last]! : name)
-  if (!buffer || (ringing.size >= MOST && name !== 'boom' && name !== 'bell')) return
+  const file = takes ? takes[last]! : name
+  const buffer = ready.get(file)
+  if (!buffer) {
+    const start = performance.now()
+    void load(file, 1, 44100).then(() => {
+      if (ready.has(file) && performance.now() - start < 800 && !document.hidden) playNight(name, { gain, rate, pan, delay })
+    })
+    return
+  }
+  if (ringing.size >= MOST && name !== 'boom' && name !== 'bell') return
   const at = now.context.currentTime + delay
   // The more of one kind there have been in the last second or two, the quieter the next. The bell always strikes the same.
   const before = crowd.get(name)
@@ -277,4 +285,27 @@ export async function unlock(): Promise<boolean> {
   // Without a real tap this would stay open for ever.
   await Promise.race([context?.resume().catch(() => {}), new Promise((done) => setTimeout(done, 600))])
   return audio()?.state === 'running'
+}
+
+
+// A real gesture can resume an interrupted iOS context, including after switching apps.
+let primed = false
+export function primeNight() {
+  if (!soundOn() || typeof AudioContext === 'undefined') return
+  try {
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+    if (session && session.type !== 'playback') session.type = 'playback'
+  } catch { /* Embedded browsers may deny the audio session request. */ }
+  wake()
+  const ctx = audio()
+  if (!ctx || (primed && ctx.state === 'running')) return
+  const tap = ctx.createBufferSource()
+  tap.buffer = ctx.createBuffer(1, 1, ctx.sampleRate)
+  tap.connect(ctx.destination)
+  tap.start()
+  primed = true
+  void loadNightSounds()
+}
+for (const event of ['pointerdown', 'touchend', 'click', 'keydown']) {
+  addEventListener(event, primeNight, { capture: true, passive: true })
 }

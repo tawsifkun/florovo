@@ -12,6 +12,7 @@ const EXTRAS = { rink, train, market, carousel, bonfire }
 /** The one special thing in the town. All but the train stand on the terrace at EXTRA. */
 export function buildTownExtra(kit: Kit, extra: TownLook['extra']): Alive {
   if (extra === 'none') return { tick() {}, setMood() {} }
+  if (extra === 'bonfire') kit.group.userData.action = 'fire'
   const made = EXTRAS[extra](kit)
   made.tick(0)
   return made

@@ -827,3 +827,22 @@ test('private login restores only the matching town and throttles guesses', asyn
   for (let i = 0; i < 12; i++) assert.equal((await login('x'.repeat(43), ip)).status, 403)
   assert.equal((await login(key, ip)).status, 429)
 })
+
+test('sender notice permits owner attribution only, without opening wishes or legacy gifts', async () => {
+  const town = await build()
+  const key = town.key
+  await mustSend(town, FIREWORK)
+  for (const gift of [LANTERN, CAPSULE]) await mustSend(town, { ...gift, showSender: true })
+  const owner = await call('GET', town.path, { key })
+  assert.deepEqual(owner.data.senders.map((g: any) => g.from).sort(), [LANTERN.from, CAPSULE.from].sort())
+  assert.ok(!owner.raw.includes(FIREWORK.from))
+  assert.deepEqual(owner.data.counts, { firework: 1, lantern: 1, capsule: 1 })
+  for (const gift of [FIREWORK, LANTERN, CAPSULE]) {
+    assert.ok(!owner.raw.includes(gift.message))
+    for (const at of [CHRISTMAS, opensAt, capsuleAt]) {
+      const visitor = await call('GET', town.path, { at })
+      assert.ok(!visitor.raw.includes(gift.from) && !visitor.raw.includes(gift.message) && !visitor.data.senders)
+    }
+  }
+  assert.equal((await call('GET', town.path, { key, at: opensAt })).data.senders.length, 3)
+})

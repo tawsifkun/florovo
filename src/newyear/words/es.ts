@@ -72,6 +72,7 @@ const es: TownWords = {
   remindCapsules: (name) => `Desenterrar las predicciones en el pueblito de ${name}`,
   remindCapsulesBody: 'Se enterraron en Año Nuevo y hoy ya se pueden abrir.',
 
+  shareTown: 'Compartir',
   skyTitle: 'Fuegos artificiales',
   skyAccent: 'a medianoche',
   skyIntro: 'Comparte tu pueblito. Cada fuego artificial revela el deseo de un amigo.',
@@ -210,7 +211,7 @@ const es: TownWords = {
   ownCapsuleBody: `Escríbete una predicción. Se queda enterrada hasta el ${CAPSULES_OPEN}, y no se vale espiar.`,
   writeWish: 'Escribe tu deseo',
   yourWish: 'Tu deseo',
-  wishHint: (name) => `${name} verá tu nombre y tu deseo a medianoche, no antes.`,
+  wishHint: (_name: string) => "Solo el dueño ve tu nombre ahora. Tu deseo se abre a medianoche.",
   writePrediction: 'Escribe tu predicción',
   yourPrediction: 'Tu predicción',
   predictionHint: (name) => `${name} podrá abrirla el ${CAPSULES_OPEN}.`,
@@ -288,7 +289,7 @@ const es: TownWords = {
     helpStart:
       'Haces un pueblito y compartes su enlace. Tus amigos mandan fuegos artificiales, cada uno con un deseo dentro. A la medianoche de Año Nuevo suben uno por uno, y lees cada deseo cuando se abre.',
     help: [
-      ['¿Quién puede leer los deseos?', 'Solo la persona dueña del pueblito, y solo después de la medianoche. Hasta entonces lo único que ve es cuántos hay. Cualquier otra persona que mire el show ve los fuegos artificiales, sin nombres ni palabras.'],
+      ['¿Quién puede leer los deseos?', 'Solo la persona dueña del pueblito, y solo después de la medianoche. Solo el dueño ve tu nombre ahora. Cualquier otra persona que mire el show ve los fuegos artificiales, sin nombres ni palabras.'],
       ['¿Cuándo es la medianoche?', 'En el momento en que empieza el 1 de enero de 2027 donde vive la persona dueña del pueblito. Se fija al crearlo y no se puede cambiar.'],
       ['¿Qué hago a medianoche?', 'Abre la página de tu pueblito un poco antes y déjala abierta. El show empieza solo. Si llegas tarde, te espera, y puedes verlo otra vez todas las veces que quieras.'],
       ['¿Cómo lo grabo?', 'Empieza a grabar la pantalla de tu teléfono y toca “Empezar el show”. Los botones solo aparecen si tocas la pantalla, así que en el video quedan el cielo, el pueblito y los deseos, nada más.'],
@@ -297,8 +298,8 @@ const es: TownWords = {
       ['¿Puedo cambiar mi pueblito después?', 'Sí, todas las veces que quieras, con “Editar pueblito” en su página. Lo que te mandaron queda a salvo.'],
       ['¿La pantalla parpadea?', 'Nunca más de tres veces por segundo. Si tu teléfono o tu computadora tienen activada la opción de reducir el movimiento, cada fuego artificial se abre suavemente en su lugar y nada más se mueve.'],
   ['¿Cómo entro en mi pueblo?', 'Abre Mi código de acceso en el dispositivo original. En el otro, elige Entrar en mi pueblo y pega el código. No lo compartas.'],
-  ['¿Cómo invito a mis amigos?', 'Compartir la historia copia el enlace público. Si el pueblo está cerrado con código, busca los códigos de visita en Opciones.'],
-      ['¿Cómo lo pongo en Instagram?', 'En la página de tu pueblito, toca “Compartir en mi historia”. Recibes una imagen para publicar y tu enlace para pegarlo en un sticker de enlace. No publicamos nada por ti.'],
+  ['¿Cómo invito a mis amigos?', 'Toca Compartir para enviar el enlace público. Si el pueblo está cerrado con código, busca los códigos de visita en Opciones.'],
+      ['¿Cómo lo pongo en Instagram?', 'Toca “Compartir” y envía el enlace o pégalo en un sticker de enlace.'],
       ['¿Necesito una cuenta?', 'Sin registro ni anuncios. Contamos las acciones por país aproximado. Los totales diarios no incluyen nombres ni direcciones IP.'],
       ['¿Cuánto dura un pueblito?', `Cada pueblito se borra con todo lo que tiene ${TOWN_LIMITS.keepDays} días después de la medianoche. Si hay una predicción enterrada, se queda hasta ${TOWN_LIMITS.keepDays} días después del ${CAPSULES_OPEN}. Puedes borrar el tuyo antes.`],
       ['¿Y si alguien escribe algo hiriente?', 'Elige “Quitar este deseo” debajo de lo que escribió y se borra para siempre. También puedes dejar de recibir más cuando quieras.'],

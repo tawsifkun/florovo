@@ -95,7 +95,11 @@ export async function countGifts(env: Env, town: TownRow, mark: string, now: num
 }
 
 type GiftRow = { id: string; kind: GiftKind; style: string; sender: string; message: string; mine: number }
-const styled = ({ kind, style }: GiftRow) => ({ kind, style: JSON.parse(style) }) as GiftStyle
+const styled = ({ kind, style }: GiftRow) => {
+  const parsed = JSON.parse(style)
+  delete parsed.showSender
+  return { kind, style: parsed } as GiftStyle
+}
 
 /** What one person may know about a town at this moment, and the only place where gifts leave the database. */
 export async function viewOf(env: Env, town: TownRow, mark: string): Promise<TownView> {
@@ -115,7 +119,12 @@ export async function viewOf(env: Env, town: TownRow, mark: string): Promise<Tow
       env.DB.prepare(`SELECT kind, style, friend = ? AS mine FROM gifts WHERE town_id = ? AND kind != 'capsule' ORDER BY created_at, id`).bind(mark, town.id),
     )
   }
-  const [counted, opened] = await env.DB.batch(questions)
+  // Prior clients promised sealed names. Only gifts with the new notice opt in to early attribution.
+  if (isOwner) questions.push(env.DB.prepare(`SELECT kind, sender AS "from" FROM gifts
+    WHERE town_id = ? AND (json_extract(style, '$.showSender') = 1 OR (kind != 'capsule' AND ?) OR ?)
+    ORDER BY created_at, id`).bind(town.id, open ? 1 : 0, capsulesOpen ? 1 : 0))
+  const results = await env.DB.batch(questions)
+  const [counted, opened] = results
   const { counts, left } = countUp(town, counted!.results as CountRow[], mark, now)
 
   const view: TownView = {
@@ -134,7 +143,8 @@ export async function viewOf(env: Env, town: TownRow, mark: string): Promise<Tow
     isOwner,
     left,
   }
-  const rows = (opened?.results ?? []) as GiftRow[]
+  if (isOwner && results.at(-1)!.results.length) view.senders = results.at(-1)!.results as TownView['senders']
+  const rows = (open ? opened!.results : []) as GiftRow[]
   if (open && isOwner) {
     const gifts = rows.map((row): Gift => ({ ...styled(row), id: row.id, from: row.sender, message: row.message }))
     view.gifts = gifts.filter((gift) => gift.kind !== 'capsule')

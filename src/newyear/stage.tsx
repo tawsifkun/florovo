@@ -82,6 +82,7 @@ export function useInsets(
   header: RefObject<HTMLElement | null>,
   area: RefObject<HTMLElement | null>,
   content: RefObject<HTMLElement | null>,
+  clear = false,
 ) {
   useLayoutEffect(() => {
     const head = header.current
@@ -97,7 +98,7 @@ export function useInsets(
       if (small.matches && !beside.matches && inner.querySelector('.town-front')) {
         insets.bottom -= Math.min(46, innerWidth * 0.12)
       }
-      scene?.setInsets(insets)
+      scene?.setInsets(clear ? { top: 0, right: 0, bottom: 0, left: 0 } : insets)
       // Only an area that really scrolls takes touches away from the town behind it.
       outer.toggleAttribute('data-scrolls', outer.scrollHeight > outer.clientHeight + 1)
       for (const [side, size] of Object.entries(insets)) document.documentElement.style.setProperty(`--free-${side}`, `${size}px`)
@@ -112,7 +113,7 @@ export function useInsets(
       watch.disconnect()
       removeEventListener('resize', measure)
     }
-  }, [scene])
+  }, [scene, clear])
 }
 
 /** The five nights, laid behind the canvas. The one in `data-night` shows. */
@@ -159,7 +160,7 @@ export function useTownLook(look: TownLook | undefined, name?: string) {
       gone = true
       cancelAnimationFrame(frame)
     }
-  }, [scene, look?.houses, look?.tower, look?.trees, look?.bowl, look?.paint, look?.visitor, look?.extra, look?.sky, name, lang])
+  }, [scene, look?.houses, look?.tower, look?.trees, look?.bowl, look?.paint, look?.visitor, look?.extra, look?.sky, look?.time, look?.snow, look?.walls, look?.bulbs, name, lang])
 }
 
 const NOTHING: Counts = { firework: 0, lantern: 0, capsule: 0 }
