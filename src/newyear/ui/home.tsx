@@ -4,7 +4,7 @@ import { SITE } from '../../../shared/garden'
 import { type Counts, DEFAULT_TOWN } from '../../../shared/newyear'
 import { lang } from '../../lang'
 import { Title } from '../../ui/bits'
-import { EggMark, KeyIcon, PlusIcon } from '../../ui/icons'
+import { KeyIcon, PlusIcon } from '../../ui/icons'
 import { Link } from '../../ui/router'
 import { SupportButton } from '../../ui/support'
 import { w } from '../lang'
@@ -12,7 +12,6 @@ import { usePhone, usePlainTown, useStage, useTownLook, useWaiting } from '../st
 import { leftAs, myTowns } from '../store'
 import { myMidnight, usePassed } from './clock'
 import { HouseIcon, PlayIcon } from './icons'
-import { NEW_GARDEN } from './spring'
 
 /** What stands in the snow of the town on the front page, so it is clear what friends send. */
 const SHOWN: Counts = { firework: 7, lantern: 3, capsule: 1 }
@@ -67,10 +66,10 @@ export function Home({ step }: { step: string }) {
       </p>
       {over && <p>{w.pitchAfter}</p>}
       {over ? (
-        <a class="primary" href={NEW_GARDEN}>
-          <EggMark style={{ pattern: 'petals', base: 'cream', mark: 'coral' }} size={18} />
-          <span>{w.easterGarden}</span>
-        </a>
+        <Link to="/newyear/try" class="primary">
+          <PlayIcon />
+          <span>{w.startShow}</span>
+        </Link>
       ) : (
         (toTown ?? (
           <Link to="/newyear/new" class="primary">
@@ -78,8 +77,7 @@ export function Home({ step }: { step: string }) {
           </Link>
         ))
       )}
-      {over && toTown}
-      {others.map((other) => (
+      {!over && others.map((other) => (
         <Link key={other.id} to={`/newyear/t/${other.id}`} class="quiet">
           <HouseIcon />
           <span>{w.goTo(other.name)}</span>
@@ -92,10 +90,10 @@ export function Home({ step }: { step: string }) {
             {w.makeAnother}
           </Link>
         )}
-        <Link to="/newyear/try" class="quiet">
+        {!over && <Link to="/newyear/try" class="quiet">
           <PlayIcon />
-          {town || over ? w.watchAShow : w.showFirst}
-        </Link>
+          {town ? w.watchAShow : w.showFirst}
+        </Link>}
         <button type="button" class="quiet" onClick={() => setLogin(true)}>
           <KeyIcon />
           {access().login}
