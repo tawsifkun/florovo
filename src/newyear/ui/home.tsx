@@ -66,7 +66,7 @@ export function Home({ step }: { step: string }) {
       </p>
       {over && <p>{w.pitchAfter}</p>}
       {over ? (
-        <Link to="/newyear/try" class="primary">
+        <Link to={town ? `/newyear/t/${town.id}` : "/newyear/try"} class="primary">
           <PlayIcon />
           <span>{w.startShow}</span>
         </Link>
