@@ -66,10 +66,13 @@ export function Home({ step }: { step: string }) {
       </p>
       {over && <p>{w.pitchAfter}</p>}
       {over ? (
-        <Link to={town ? `/newyear/t/${town.id}` : "/newyear/try"} class="primary">
+        town ? <Link to={`/newyear/t/${town.id}`} class="primary">
           <PlayIcon />
           <span>{w.startShow}</span>
-        </Link>
+        </Link> : <button type="button" class="primary" onClick={() => setLogin(true)}>
+          <KeyIcon />
+          <span>{access().login}</span>
+        </button>
       ) : (
         (toTown ?? (
           <Link to="/newyear/new" class="primary">
@@ -90,14 +93,14 @@ export function Home({ step }: { step: string }) {
             {w.makeAnother}
           </Link>
         )}
-        {!over && <Link to="/newyear/try" class="quiet">
+        {!over && town && <Link to="/newyear/try" class="quiet">
           <PlayIcon />
-          {town ? w.watchAShow : w.showFirst}
+          {w.watchAShow}
         </Link>}
-        <button type="button" class="quiet" onClick={() => setLogin(true)}>
+        {(!over || town) && <button type="button" class="quiet" onClick={() => setLogin(true)}>
           <KeyIcon />
           {access().login}
-        </button>
+        </button>}
       </div>
       <div class="home-info">
         <SupportButton />
