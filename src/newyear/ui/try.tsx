@@ -3,10 +3,11 @@ import { SITE } from '../../../shared/garden'
 import { type Counts, DEFAULT_TOWN, type Gift, type GiftStyle } from '../../../shared/newyear'
 import { lang } from '../../lang'
 import { Primary, Quiet, Title } from '../../ui/bits'
-import { hasMoved, markMoved } from '../../ui/router'
+import { go, hasMoved, markMoved } from '../../ui/router'
 import { w } from '../lang'
 import { unlock } from '../sound'
 import { useStage, useTownLook, useWaiting } from '../stage'
+import { myTowns } from '../store'
 import { OwnTown } from './bits'
 import { myMidnight } from './clock'
 import { AgainIcon, PlayIcon } from './icons'
@@ -32,6 +33,15 @@ const NONE: Counts = { firework: 0, lantern: 0, capsule: 0 }
 
 /** A whole midnight with made-up friends, for people who want to see what they are asking for. */
 export function Try() {
+  const [town] = myTowns()
+  useEffect(() => {
+    go(town ? `/newyear/t/${town.id}` : '/newyear', '', true)
+  }, [town?.id])
+  return null
+}
+
+/** Retained sample implementation, not exposed by the public route. */
+export function SampleShow() {
   const { scene, trouble } = useStage()
   const [seen, setSeen] = useState(false)
   useMusic()
