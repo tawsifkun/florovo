@@ -4,7 +4,7 @@ import { type EggStyle, LIMITS, type ReviewPage } from '../../shared/garden'
 import { cleanText } from '../../shared/rules'
 import { api, messageOf } from '../api'
 import { AMOUNTS, SUPPORT_URL } from '../config'
-import { t } from '../lang'
+import { lang, t } from '../lang'
 import { play } from '../sound'
 import { Choices, Field, focusFirstProblem, Paper, Primary, Quiet, refusal, Trouble } from './bits'
 import { EggMark, HeartIcon, ReviewIcon } from './icons'
@@ -35,7 +35,7 @@ export function SupportNote() {
   return (
     <section class="support">
       <h2>{t.smile}</h2>
-      <p>{t.personalBody.replace(/ or a review| o una reseña| ou uma avaliação/g, '')}</p>
+      <p>{({ en: 'Florovo is a little open-source project built by just me, not a company. If it made you smile, a donation or even a free star on GitHub would mean a lot to me.', es: 'Florovo es un pequeño proyecto de código abierto que hice yo, sin ninguna empresa detrás. Si te hizo sonreír, una donación o una estrella gratuita en GitHub significaría mucho para mí.', pt: 'Florovo é um pequeno projeto de código aberto que fiz sozinho, sem nenhuma empresa por trás. Se fez você sorrir, uma doação ou até uma estrela gratuita no GitHub significaria muito para mim.' })[lang]}</p>
       <SupportButtons />
     </section>
   )
@@ -48,7 +48,7 @@ export function SupportNote() {
 export function SupportButton({ corner }: { corner?: boolean }) {
   return (
     <Quiet icon={<HeartIcon />} class={`mini ${corner ? 'corner' : 'inline'}`} onClick={() => openSupport()}>
-      {t.reviewOrDonate}
+      {t.support}
     </Quiet>
   )
 }
