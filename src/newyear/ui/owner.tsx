@@ -1,5 +1,4 @@
 import { createPortal } from 'preact/compat'
-import { local } from '../../ui/store'
 import { CloseIcon } from '../../ui/icons'
 import { GuestCodes, access } from './codes'
 import { useEffect, useState } from 'preact/hooks'
@@ -238,13 +237,11 @@ export function Late({ view, onWatched }: TownProps & { onWatched: (how: Ending)
 }
 
 // Keep the notice outside the scrolling wishes, inside the page hidden during replay.
-function MidnightThanks({ id }: { id: string }) {
-  const key = 'florovo:thanks:' + id
-  const [dismissed, setDismissed] = useState(() => local.get(key) === true)
+function MidnightThanks() {
+  const [dismissed, setDismissed] = useState(false)
   const [page, setPage] = useState<Element | null>(null)
   useEffect(() => setPage(document.querySelector('.page')), [])
   const dismiss = () => {
-    local.set(key, true)
     setDismissed(true)
   }
   useEffect(() => {
@@ -254,7 +251,7 @@ function MidnightThanks({ id }: { id: string }) {
     }
     document.addEventListener('keydown', escape)
     return () => document.removeEventListener('keydown', escape)
-  }, [dismissed, key])
+  }, [dismissed])
   if (dismissed) return <SupportNote />
   return page && createPortal(
     <aside class="midnight-thanks" aria-label={t.smile}>
@@ -333,7 +330,7 @@ export function After(props: AfterProps) {
           {w.predictions}
         </Quiet>
       )}
-      {read && gifts.length > 0 && <MidnightThanks key={id} id={id} />}
+      {read && gifts.length > 0 && <MidnightThanks key={id} />}
       <Spring />
       {tools.sheet}
     </div>
